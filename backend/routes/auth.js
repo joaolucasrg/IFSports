@@ -1,0 +1,140 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const conexao = require('../database');
+
+const router = express.Router();
+
+// Rota de login
+router.post('/login', async (req, res) => {
+    try {
+        const { tipo, usuario, senha } = req.body;
+
+        // Verifica se os campos foram preenchidos
+        if (!tipo || !usuario || !senha) {
+            return res.status(400).json({
+                mensagem: 'Preencha todos os campos.'
+            });
+        }
+
+        // Define a tabela de acordo com o tipo de usuário
+        let tabela;
+
+        if (tipo === 'aluno') {
+            tabela = 'login_aluno';
+        } else if (tipo === 'professor') {
+            tabela = 'login_professor';
+        } else {
+            return res.status(400).json({
+                mensagem: 'Tipo de usuário inválido.'
+            });
+        }
+
+        // Busca o usuário pela matrícula
+        const [usuarios] = await conexao.execute(
+            `SELECT matricula, nome, senha_hash FROM ${tabela} WHERE matricula = ?`,
+            [usuario]
+        );
+
+        if (usuarios.length === 0) {
+            return res.status(401).json({
+                mensagem: 'Matrícula ou senha incorreta.'
+            });
+        }
+
+        const conta = usuarios[0];
+
+        // Compara a senha digitada com o hash salvo no banco
+        const senhaCorreta = await bcrypt.compare(
+            senha,
+            conta.senha_hash
+        );
+
+        if (!senhaCorreta) {
+            return res.status(401).json({
+                mensagem: 'Matrícula ou senha incorreta.'
+            });
+        }
+
+        // Cria o token de autenticação
+        const token = jwt.sign(
+            {
+                matricula: conta.matricula,
+                nome: conta.nome,
+                tipo: tipo
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: '8h'
+            }
+        );
+
+        // Guarda o token em um cookie protegido
+        res.cookie('token', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 8 * 60 * 60 * 1000
+        });
+        console.log("Destino do login:", tipo === 'aluno' ? 'aluno.html' : 'professor.html');
+        return res.json({
+            mensagem: 'Login realizado com sucesso!',
+            tipo: tipo,
+            destino: tipo === 'aluno' ? 'aluno.html' : 'professor.html'
+        });
+
+    } catch (erro) {
+        console.error('Erro no login:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro interno ao realizar login.'
+        });
+    }
+});
+
+
+// Verificar usuário conectado
+router.get('/me', (req, res) => {
+    try {
+        const token = req.cookies.token;
+
+        if (!token) {
+            return res.status(401).json({
+                mensagem: 'Usuário não está logado.'
+            });
+        }
+
+        const usuario = jwt.verify(token, process.env.JWT_SECRET);
+
+        return res.json({
+            logado: true,
+            usuario: {
+                matricula: usuario.matricula,
+                nome: usuario.nome,
+                tipo: usuario.tipo
+            }
+        });
+
+    } catch (erro) {
+        return res.status(401).json({
+            mensagem: 'Sessão inválida ou expirada.'
+        });
+    }
+});
+
+
+// Encerrar sessão
+router.post('/logout', (req, res) => {
+    res.clearCookie('token', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax'
+    });
+
+    return res.json({
+        mensagem: 'Sessão encerrada com sucesso!'
+    });
+});
+
+module.exports = router;
+

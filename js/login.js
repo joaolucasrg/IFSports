@@ -1,3 +1,4 @@
+
 let tipoUsuario = "aluno";
 
 function selecionarTipo(tipo) {
@@ -8,79 +9,53 @@ function selecionarTipo(tipo) {
 
     if (tipo === "aluno") {
         document.getElementById("alunoBtn").classList.add("active");
-
     } else {
         document.getElementById("professorBtn").classList.add("active");
-
     }
 }
 
+async function login() {
+    const usuario = document.getElementById("usuario").value.trim();
+    const senha = document.getElementById("senha").value;
+    const mensagem = document.getElementById("mensagem");
 
-function fazerLogin() {
+    if (!usuario || !senha) {
+        mensagem.textContent = "Preencha todos os campos.";
+        return;
+    }
 
-    let usuario = document.getElementById("usuario").value;
-    let senha = document.getElementById("senha").value;
-    let mensagem = document.getElementById("mensagem");
+    mensagem.textContent = "Verificando login...";
 
-    console.log("Tentando login...");
-    console.log("Tipo:", tipoUsuario);
-    console.log("Usuário:", usuario);
+    try {
+        const resposta = await fetch("http://localhost:3000/api/auth/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "include",
+            body: JSON.stringify({
+                tipo: tipoUsuario,
+                usuario: usuario,
+                senha: senha
+            })
+        });
 
-    if (tipoUsuario === "aluno") {
+        const dados = await resposta.json();
 
-        if (usuario === "20260001" && senha === "1234") {
-
-            localStorage.setItem("tipoUsuario", "aluno");
-            localStorage.setItem("usuarioLogado", usuario);
-
-            window.location.href = "aluno.html";
-
-        } else {
-
-            mensagem.innerHTML = "Usuário ou senha inválidos!";
+        if (!resposta.ok) {
+            mensagem.textContent = dados.mensagem || "Erro ao realizar login.";
+            return;
         }
 
-    } else {
+        mensagem.textContent = dados.mensagem;
 
-        if (usuario === "20260002" && senha === "1234") {
-
-            localStorage.setItem("tipoUsuario", "professor");
-            localStorage.setItem("usuarioLogado", usuario);
-
-            window.location.href = "tliniprofessor.html";
-
-        } else {
-
-            mensagem.innerHTML = "Usuário ou senha inválidos!";
-        }
+        if (tipoUsuario === "professor") {
+    window.location.href = "http://localhost:5500/professor.html";
+} else {
+    window.location.href = "http://localhost:5500/aluno.html";
+}
+    } catch (erro) {
+        console.error("Erro no login:", erro);
+        mensagem.textContent = "Não foi possível conectar ao servidor.";
     }
 }
-
-
-// Botão Entrar
-document.getElementById("botao").addEventListener("click", function(event) {
-    event.preventDefault();
-    fazerLogin();
-});
-
-
-// Pressionar ENTER no usuário
-document.getElementById("usuario").addEventListener("keydown", function(event) {
-
-    if (event.key === "Enter") {
-        event.preventDefault();
-        fazerLogin();
-    }
-
-});
-
-
-// Pressionar ENTER na senha
-document.getElementById("senha").addEventListener("keydown", function(event) {
-
-    if (event.key === "Enter") {
-        event.preventDefault();
-        fazerLogin();
-    }
-
-});

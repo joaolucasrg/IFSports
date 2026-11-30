@@ -125,24 +125,8 @@ verificarHorarios();
 // =================================
 
 
-function sair(){
-
-
-    localStorage.removeItem(
-        "usuarioLogado"
-    );
-
-
-    localStorage.removeItem(
-        "tipoUsuario"
-    );
-
-
-
-    window.location.href =
-    "tliniprofessor.html";
-
-
+function sair() {
+    encerrarSessao();
 }
 
 const COMPETICOES = [

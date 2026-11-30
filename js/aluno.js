@@ -1,14 +1,8 @@
 
-if(localStorage.getItem("tipoUsuario") !== "aluno"){
-
-    window.location.href="index.html";
-
-}
-
+verificarAcesso("aluno");
 
 function togglePerfil() {
     const menu = document.getElementById("perfilMenu");
-
     menu.classList.toggle("aberto");
 }
 
@@ -16,8 +10,8 @@ document.addEventListener("click", function(event) {
     const perfil = document.querySelector(".perfil-container");
     const menu = document.getElementById("perfilMenu");
 
-    if (!perfil.contains(event.target)) {
-        menu.classList.remove("aberto");
+    if (perfil && !perfil.contains(event.target)) {
+        document.getElementById("perfilMenu").classList.remove("aberto");
     }
 });
 
@@ -25,266 +19,149 @@ function irParaPagina() {
     window.location.href = "index.html";
 }
 
-function carregarTreinos(){
+let treinosAluno = [];
 
-    let lista = document.getElementById("listaTreinos");
+// Carregar treinos
+async function carregarTreinos() {
+    const lista = document.getElementById("listaTreinos");
 
-    lista.innerHTML = "";
+    lista.innerHTML = "<p>Carregando treinos...</p>";
 
-    let treinos = pegarTreinos();
+    try {
+        const resposta = await fetch(
+            "http://localhost:3000/api/aluno/treinos",
+            {
+                credentials: "include"
+            }
+        );
 
-    treinos.forEach(treino => {
+        if (!resposta.ok) {
+            lista.innerHTML = "<p>Não foi possível carregar os treinos.</p>";
+            return;
+        }
 
-        let presentes = treino.inscritos.length;
+        treinosAluno = await resposta.json();
+        lista.innerHTML = "";
 
-        lista.innerHTML += `
+        if (treinosAluno.length === 0) {
+            lista.innerHTML = "<p>Nenhum treino disponível no momento.</p>";
+        }
 
-        <div class="training">
+        treinosAluno.forEach(treino => {
+            const data = treino.data.split("-");
 
-            <div class="date">
+            lista.innerHTML += `
+                <div class="training">
 
-                <strong>
-                    ${treino.data.split("-")[2]}
-                </strong>
+                    <div class="date">
+                        <strong>${data[2]}</strong>
+                        <span>${data[1]}</span>
+                    </div>
 
-                <span>
-                    ${treino.data.split("-")[1]}
-                </span>
+                    <div class="training-info">
+                        <h3>${treino.esporte}</h3>
+                        <p>🕒 ${treino.horario}</p>
+                        <p>🏆 ${treino.nome_professor}</p>
+                    </div>
 
-            </div>
+                    <div class="available">
+                        ${treino.inscrito ? "✓ Inscrito" : "Disponível"}
+                    </div>
 
-            <div class="training-info">
+                    <button
+                        onclick="inscreverTreino(${treino.id})"
+                        ${treino.inscrito ? "disabled" : ""}
+                    >
+                        ${treino.inscrito ? "Inscrito" : "Inscrever-se"}
+                    </button>
 
-                <h3>
-                    ${treino.esporte}
-                </h3>
+                </div>
+            `;
+        });
 
-                <p>
+        atualizarNumeros();
+        carregarMeusTreinos();
+
+    } catch (erro) {
+        console.error("Erro ao carregar treinos:", erro);
+        lista.innerHTML = "<p>Erro ao conectar com o servidor.</p>";
+    }
+}
+
+// Inscrever-se em um treino
+async function inscreverTreino(id) {
+    try {
+        const resposta = await fetch(
+            `http://localhost:3000/api/aluno/inscrever/${id}`,
+            {
+                method: "POST",
+                credentials: "include"
+            }
+        );
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+            alert(dados.mensagem || "Não foi possível realizar a inscrição.");
+            return;
+        }
+
+        alert(dados.mensagem);
+
+        await carregarTreinos();
+
+    } catch (erro) {
+        console.error("Erro ao realizar inscrição:", erro);
+        alert("Erro ao conectar com o servidor.");
+    }
+}
+
+// Meus treinos
+function carregarMeusTreinos() {
+    const area = document.getElementById("meusTreinos");
+
+    if (!area) return;
+
+    area.innerHTML = "";
+
+    const meusTreinos = treinosAluno.filter(treino => treino.inscrito);
+
+    meusTreinos.forEach(treino => {
+        area.innerHTML += `
+            <div class="treino-card">
+                <h4>${treino.esporte}</h4>
+
+                <div class="info-treino">
+                    📅 ${treino.data}
+                    <br>
                     🕒 ${treino.horario}
-                </p>
-
+                </div>
             </div>
-
-            <div class="available">
-
-                👥 ${presentes} presentes
-
-            </div>
-
-            <button onclick="inscreverTreino(${treino.id})">
-
-                Marcar presença
-
-            </button>
-
-        </div>
-
         `;
-
     });
-
-    atualizarNumeros();
-
 }
 
+// Contadores
+function atualizarNumeros() {
+    const contadorMeus = document.getElementById("contadorMeusTreinos");
+    const contadorDisponiveis = document.getElementById("contadorDisponiveis");
+    const proximo = document.getElementById("proximoAluno");
 
+    const meusTreinos = treinosAluno.filter(treino => treino.inscrito);
 
+    if (contadorMeus) {
+        contadorMeus.textContent = meusTreinos.length;
+    }
 
+    if (contadorDisponiveis) {
+        contadorDisponiveis.textContent = treinosAluno.length;
+    }
 
-
-function inscreverTreino(id){
-
-
-let treinos =
-pegarTreinos();
-
-
-
-let treino =
-treinos.find(t=>t.id===id);
-
-
-
-let aluno =
-localStorage.getItem("usuarioLogado");
-
-
-
-
-if(treino.inscritos.includes(aluno)){
-
-
-alert("Você já marcou sua presença nessa modalidade!");
-
-return;
-
-
+    if (proximo) {
+        proximo.textContent = treinosAluno.length > 0
+            ? treinosAluno[0].horario
+            : "--:--";
+    }
 }
-
-
-
-treino.inscritos.push(aluno);
-
-
-
-localStorage.setItem(
-
-"treinos",
-
-JSON.stringify(treinos)
-
-);
-
-
-
-alert("presença Marcada!");
-
-
 
 carregarTreinos();
-
-carregarMeusTreinos();
-
-
-}
-
-
-
-
-
-
-
-
-function carregarMeusTreinos(){
-
-
-let area =
-document.getElementById("meusTreinos");
-
-
-
-area.innerHTML="";
-
-
-
-let aluno =
-localStorage.getItem("usuarioLogado");
-
-
-
-let treinos =
-pegarTreinos();
-
-
-
-treinos.forEach(treino=>{
-
-
-if(treino.inscritos.includes(aluno)){
-
-
-
-area.innerHTML += `
-
-
-<div class="treino-card">
-
-
-<h4>
-${treino.esporte}
-</h4>
-
-
-<div class="info-treino">
-
-📅 ${treino.data}
-
-<br>
-
-🕒 ${treino.horario}
-
-
-</div>
-
-
-</div>
-
-
-`;
-
-
-
-}
-
-
-});
-
-
-}
-
-
-
-
-
-
-
-
-function atualizarNumeros(){
-
-
-
-let aluno =
-localStorage.getItem("usuarioLogado");
-
-
-let treinos =
-pegarTreinos();
-
-
-
-let meus =
-treinos.filter(t=>
-
-t.inscritos.includes(aluno)
-
-);
-
-
-
-
-document.getElementById(
-"contadorMeusTreinos"
-).innerHTML = meus.length;
-
-
-
-document.getElementById(
-"contadorDisponiveis"
-).innerHTML = treinos.length;
-
-
-
-if(treinos.length>0){
-
-
-document.getElementById(
-"proximoAluno"
-).innerHTML =
-treinos[0].horario;
-
-
-}
-
-
-
-}
-
-
-
-
-
-
-
-carregarTreinos();
-
-carregarMeusTreinos();
