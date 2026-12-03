@@ -29,11 +29,11 @@ async function carregarTreinos() {
 
     try {
         const resposta = await fetch(
-            "http://localhost:3000/api/aluno/treinos",
-            {
-                credentials: "include"
-            }
-        );
+    "/api/aluno/treinos",
+    {
+        credentials: "include"
+    }
+);
 
         if (!resposta.ok) {
             lista.innerHTML = "<p>Não foi possível carregar os treinos.</p>";
@@ -91,9 +91,7 @@ async function carregarTreinos() {
 // Inscrever-se em um treino
 async function inscreverTreino(id) {
     try {
-        const resposta = await fetch(
-            `http://localhost:3000/api/aluno/inscrever/${id}`,
-            {
+        fetch(`/api/aluno/inscrever/${id}`, {
                 method: "POST",
                 credentials: "include"
             }

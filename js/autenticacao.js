@@ -1,5 +1,5 @@
 
-const API = "http://localhost:3000/api/auth";
+const API = "http://api/auth";
 
 // Verifica se existe um usuário conectado
 async function verificarAcesso(tipoEsperado) {

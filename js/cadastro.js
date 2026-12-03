@@ -1,4 +1,3 @@
-
 const form = document.getElementById("formCadastro");
 const mensagem = document.getElementById("mensagem");
 const campoCpf = document.getElementById("cpf");
@@ -90,9 +89,7 @@ form.addEventListener("submit", async (e) => {
     mensagem.textContent = "Criando sua conta...";
 
     try {
-        const resposta = await fetch(
-            "http://localhost:3000/api/cadastro/aluno",
-            {
+        const resposta = await fetch("/api/cadastro/aluno", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"

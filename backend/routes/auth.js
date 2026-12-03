@@ -3,9 +3,14 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const conexao = require('../database');
 
+
 const router = express.Router();
 
 // Rota de login
+
+// Confirmar senha do aluno
+
+
 router.post('/login', async (req, res) => {
     try {
         const { tipo, usuario, senha } = req.body;

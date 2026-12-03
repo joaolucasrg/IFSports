@@ -1,5 +1,5 @@
 
-const API_TREINOS = "http://localhost:3000/api/treinos";
+const API_TREINOS = "/api/treinos";
 
 // Verificar acesso
 verificarAcesso("professor");

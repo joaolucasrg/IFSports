@@ -27,7 +27,7 @@ async function login() {
     mensagem.textContent = "Verificando login...";
 
     try {
-        const resposta = await fetch("http://localhost:3000/api/auth/login", {
+        const resposta = await fetch("/api/auth/login", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -49,11 +49,7 @@ async function login() {
 
         mensagem.textContent = dados.mensagem;
 
-        if (tipoUsuario === "professor") {
-    window.location.href = "http://localhost:5500/professor.html";
-} else {
-    window.location.href = "http://localhost:5500/aluno.html";
-}
+        window.location.href = dados.destino;
     } catch (erro) {
         console.error("Erro no login:", erro);
         mensagem.textContent = "Não foi possível conectar ao servidor.";

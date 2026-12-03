@@ -1,61 +1,111 @@
+require('dotenv').config();
 
-    const express = require('express');
-    const cors = require('cors');
-    const cookieParser = require('cookie-parser');
-    const conexao = require('./database');
-    
+const path = require('path');
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const conexao = require('./database');
 
-    const authRoutes = require('./routes/auth');
-    const cadastroRoutes = require('./routes/cadastro');
-    const treinosRoutes = require('./routes/treinos');
-    const alunoRoutes = require('./routes/aluno');
+const authRoutes = require('./routes/auth');
+const cadastroRoutes = require('./routes/cadastro');
+const treinosRoutes = require('./routes/treinos');
+const alunoRoutes = require('./routes/aluno');
 
-    const app = express();
+// Sem segredo do JWT o login não é seguro: não deixa o servidor iniciar
+if (!process.env.JWT_SECRET) {
+    console.error('ERRO: a variável JWT_SECRET não está definida.');
+    process.exit(1);
+}
 
-    // Configurações
-    app.use(cors({
-        origin: true,
-        credentials: true
-    }));
+const app = express();
 
-    app.use(express.json());
-    app.use(cookieParser());
+// Pasta raiz do site (uma pasta acima de "backend")
+const raiz = path.join(__dirname, '..');
 
-    // Rotas
-    app.use('/api/cadastro', cadastroRoutes);
-    app.use('/api/auth', authRoutes);
-    app.use('/api/treinos', treinosRoutes);
-    app.use('/api/aluno', alunoRoutes);
+// Atrás de proxy (hospedagem), o Express precisa confiar no proxy
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
-    // Página inicial do servidor
-    app.get('/', (req, res) => {
-        res.send('Servidor iFSports funcionando!');
+// Cabeçalhos básicos de segurança
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    next();
+});
+
+app.use(express.json({ limit: '10kb' }));
+app.use(cookieParser());
+
+// =============================
+// API
+// =============================
+app.use('/api/cadastro', cadastroRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/treinos', treinosRoutes);
+app.use('/api/aluno', alunoRoutes);
+
+// Verificação de saúde (usada pela hospedagem e para testes)
+app.get('/api/saude', async (req, res) => {
+    try {
+        await conexao.query('SELECT 1');
+        res.json({ ok: true });
+    } catch (erro) {
+        console.error('Erro na verificação de saúde:', erro);
+        res.status(500).json({ ok: false });
+    }
+});
+
+// Rota de API que não existe
+app.use('/api', (req, res) => {
+    res.status(404).json({ mensagem: 'Rota não encontrada.' });
+});
+
+// =============================
+// SITE (front-end)
+// Só pastas e páginas da lista abaixo ficam públicas.
+// Nunca libere a pasta "backend" nem a raiz inteira.
+// =============================
+app.use('/css', express.static(path.join(raiz, 'css')));
+app.use('/js', express.static(path.join(raiz, 'js')));
+app.use('/assets', express.static(path.join(raiz, 'assets'), { maxAge: '7d' }));
+
+const paginas = [
+    'index',
+    'criarconta',
+    'aluno',
+    'dadosaluno',
+    'professor',
+    'recuperarsenha',
+    'novasenha'
+];
+
+paginas.forEach(pagina => {
+    app.get(`/${pagina}.html`, (req, res) => {
+        res.sendFile(path.join(raiz, `${pagina}.html`));
     });
+});
 
-    // Testar conexão com MySQL
-    app.get('/teste-banco', async (req, res) => {
-        try {
-            const [resultado] = await conexao.query(
-                'SELECT DATABASE() AS banco'
-            );
+// Página inicial = tela de login
+app.get('/', (req, res) => {
+    res.sendFile(path.join(raiz, 'index.html'));
+});
 
-            res.json({
-                mensagem: 'Conexão com o MySQL realizada!',
-                banco: resultado[0].banco
-            });
+// Qualquer outro endereço
+app.use((req, res) => {
+    res.status(404).send('Página não encontrada.');
+});
 
-        } catch (erro) {
-            console.error(erro);
+// Erros inesperados
+app.use((erro, req, res, next) => {
+    console.error('Erro não tratado:', erro);
+    res.status(500).json({ mensagem: 'Erro interno do servidor.' });
+});
 
-            res.status(500).json({
-                mensagem: 'Erro ao conectar com o banco de dados.'
-            });
-        }
-    });
+// =============================
+// Iniciar servidor
+// =============================
+const PORT = process.env.PORT || 3000;
 
-    // Iniciar servidor
-    const PORT = process.env.PORT || 3000;
-
-    app.listen(PORT, () => {
-        console.log(`Servidor rodando em http://localhost:${PORT}`);
-    });
+app.listen(PORT, () => {
+    console.log(`Servidor rodando em http://localhost:${PORT}`);
+});

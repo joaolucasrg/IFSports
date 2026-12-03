@@ -2,10 +2,57 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const conexao = require('../database');
+const bcrypt = require('bcryptjs');
 
 const router = express.Router();
 
 // Verificar se o usuário é um aluno
+router.post('/confirmar-senha', verificarAluno, async (req, res) => {
+    try {
+        const { senha } = req.body;
+
+        if (!senha) {
+            return res.status(400).json({
+                mensagem: 'Informe sua senha.'
+            });
+        }
+
+        const [alunos] = await conexao.execute(
+            `SELECT senha_hash
+             FROM login_aluno
+             WHERE matricula = ?`,
+            [req.usuario.matricula]
+        );
+
+        if (alunos.length === 0) {
+            return res.status(404).json({
+                mensagem: 'Aluno não encontrado.'
+            });
+        }
+
+        const senhaCorreta = await bcrypt.compare(
+            senha,
+            alunos[0].senha_hash
+        );
+
+        if (!senhaCorreta) {
+            return res.status(401).json({
+                mensagem: 'Senha incorreta.'
+            });
+        }
+
+        return res.json({
+            mensagem: 'Senha confirmada com sucesso!'
+        });
+
+    } catch (erro) {
+        console.error('Erro ao confirmar senha:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao confirmar senha.'
+        });
+    }
+});
 function verificarAluno(req, res, next) {
     try {
         const token = req.cookies.token;
@@ -34,6 +81,36 @@ function verificarAluno(req, res, next) {
     }
 }
 
+// Buscar os dados do aluno autenticado
+router.get('/dados', verificarAluno, async (req, res) => {
+    try {
+        const [alunos] = await conexao.execute(`
+            SELECT
+                nome,
+                matricula,
+                cpf,
+                DATE_FORMAT(data_de_nascimento, '%d/%m/%Y') AS nascimento,
+                email
+            FROM login_aluno
+            WHERE matricula = ?
+        `, [req.usuario.matricula]);
+
+        if (alunos.length === 0) {
+            return res.status(404).json({
+                mensagem: 'Dados do aluno não encontrados.'
+            });
+        }
+
+        return res.json(alunos[0]);
+
+    } catch (erro) {
+        console.error('Erro ao buscar dados do aluno:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao carregar os dados do aluno.'
+        });
+    }
+});
 // Listar próximos treinos das modalidades do aluno
 router.get('/treinos', verificarAluno, async (req, res) => {
     try {
