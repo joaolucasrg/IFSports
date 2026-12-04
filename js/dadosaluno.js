@@ -1,12 +1,11 @@
-/* =========================
-   ACESSO (mesma regra do aluno.js)
-   ========================= */
-if (localStorage.getItem("tipoUsuario") !== "aluno") {
-    window.location.href = "index.html";
-}
 
 /* =========================
-   MENU DA BOLINHA (igual ao aluno.js)
+   ACESSO
+   ========================= */
+verificarAcesso("aluno");
+
+/* =========================
+   MENU DA BOLINHA
    ========================= */
 function togglePerfil() {
     document.getElementById("perfilMenu").classList.toggle("aberto");
@@ -16,7 +15,7 @@ document.addEventListener("click", function (event) {
     const perfil = document.querySelector(".perfil-container");
     const menu = document.getElementById("perfilMenu");
 
-    if (!perfil.contains(event.target)) {
+    if (perfil && menu && !perfil.contains(event.target)) {
         menu.classList.remove("aberto");
     }
 });
@@ -25,22 +24,10 @@ function irParaPagina() {
     window.location.href = "index.html";
 }
 
-const usuarioLogado = localStorage.getItem("usuarioLogado");
-if (usuarioLogado) {
-    document.getElementById("nomeAluno").textContent = usuarioLogado;
-}
-
 /* =========================
    CONFIGURAÇÃO DOS CAMPOS
    ========================= */
 const CAMPOS = {
-    matricula: {
-        rotulo: "Matrícula",
-        placeholder: "20260001",
-        maxlength: 8,
-        mascara: v => v.replace(/\D/g, "").slice(0, 8),
-        validar: v => /^\d{8}$/.test(v) || "A matrícula deve ter 8 dígitos."
-    },
     cpf: {
         rotulo: "CPF",
         placeholder: "000.000.000-00",
@@ -49,8 +36,11 @@ const CAMPOS = {
             .replace(/(\d{3})(\d)/, "$1.$2")
             .replace(/(\d{3})(\d)/, "$1.$2")
             .replace(/(\d{3})(\d{1,2})$/, "$1-$2"),
-        validar: v => /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(v) || "Informe um CPF completo (000.000.000-00)."
+        validar: v =>
+            /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(v) ||
+            "Informe um CPF completo (000.000.000-00)."
     },
+
     nascimento: {
         rotulo: "Data de nascimento",
         placeholder: "dd/mm/aaaa",
@@ -60,72 +50,107 @@ const CAMPOS = {
             .replace(/(\d{2})(\d)/, "$1/$2"),
         validar: v => {
             const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+
             if (!m) return "Use o formato dd/mm/aaaa.";
-            const [, d, mes, a] = m.map(Number);
+
+            const d = Number(m[1]);
+            const mes = Number(m[2]);
+            const a = Number(m[3]);
+
             const data = new Date(a, mes - 1, d);
-            const existe = data.getFullYear() === a && data.getMonth() === mes - 1 && data.getDate() === d;
-            if (!existe || data > new Date()) return "Informe uma data válida.";
+
+            const existe =
+                data.getFullYear() === a &&
+                data.getMonth() === mes - 1 &&
+                data.getDate() === d;
+
+            if (!existe || data > new Date()) {
+                return "Informe uma data válida.";
+            }
+
             return true;
         }
     },
+
     email: {
         rotulo: "E-mail",
         placeholder: "nome@email.com",
         maxlength: 100,
         mascara: v => v.trim(),
-        validar: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || "Informe um e-mail válido."
+        validar: v =>
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ||
+            "Informe um e-mail válido."
     }
 };
 
-const CHAVE_STORAGE = "dadosAluno";
-
-let campoPendente = null;   // campo aguardando confirmação de senha
-let campoEmEdicao = null;   // campo atualmente editável
+/* =========================
+   VARIÁVEIS
+   ========================= */
+let campoPendente = null;
+let campoEmEdicao = null;
 
 /* =========================
-   PONTOS DE INTEGRAÇÃO COM O BACKEND
+   CARREGAR DADOS DO BANCO
    ========================= */
-
-// Verifica a senha do aluno. Hoje só aceita (a validação "idênticas e preenchidas"
-// é feita antes). Troque pela chamada real para a senha ser conferida no servidor.
-async function verificarSenha(senha) {
-    // const resp = await fetch("/api/aluno/confirmar-senha", {
-    //     method: "POST",
-    //     headers: { "Content-Type": "application/json" },
-    //     body: JSON.stringify({ senha })
-    // });
-    // return resp.ok;
-    return true;
-}
-
-// Salva o dado no servidor. Hoje não faz nada além de simular sucesso.
-async function salvarNoBackend(campo, valor) {
-    // const resp = await fetch("/api/aluno/dados", {
-    //     method: "PATCH",
-    //     headers: { "Content-Type": "application/json" },
-    //     body: JSON.stringify({ campo, valor })
-    // });
-    // if (!resp.ok) throw new Error("Falha ao salvar");
-    return true;
-}
-
-/* =========================
-   PERSISTÊNCIA LOCAL (enquanto não há backend)
-   ========================= */
-function lerDadosSalvos() {
+async function carregarDadosAluno() {
     try {
-        return JSON.parse(localStorage.getItem(CHAVE_STORAGE)) || {};
-    } catch (e) {
-        return {};
+        const resp = await fetch("/api/aluno/dados", {
+            method: "GET",
+            cache: "no-store"
+        });
+
+        if (!resp.ok) {
+            throw new Error("Não foi possível carregar os dados.");
+        }
+
+        const aluno = await resp.json();
+
+        document.getElementById("nomeCompletoAluno").textContent = aluno.nome;
+        document.getElementById("nomeAluno").textContent =
+            aluno.nome.split(" ")[0];
+
+        const iniciais = aluno.nome
+            .split(" ")
+            .filter(nome => nome.length > 0)
+            .slice(0, 2)
+            .map(nome => nome[0])
+            .join("")
+            .toUpperCase();
+
+        document.getElementById("avatarAluno").textContent = iniciais;
+
+        document.getElementById("matriculaAluno").textContent = aluno.matricula;
+        document.getElementById("cpfAluno").textContent = aluno.cpf;
+        document.getElementById("nascimentoAluno").textContent = aluno.nascimento;
+        document.getElementById("emailAluno").textContent = aluno.email;
+
+    } catch (erro) {
+        console.error("Erro ao carregar dados:", erro);
+
+        document.getElementById("nomeCompletoAluno").textContent =
+            "Erro ao carregar dados";
     }
 }
 
-function carregarDadosSalvos() {
-    const salvos = lerDadosSalvos();
-    Object.keys(salvos).forEach(campo => {
-        const el = document.querySelector(`[data-campo="${campo}"] .dados-valor`);
-        if (el && CAMPOS[campo]) el.textContent = salvos[campo];
+/* =========================
+   SALVAR NO BACKEND
+   ========================= */
+async function salvarNoBackend(campo, valor) {
+    const resp = await fetch("/api/aluno/dados", {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ campo, valor })
     });
+
+    const dados = await resp.json();
+
+    if (!resp.ok) {
+        throw new Error(dados.mensagem || "Erro ao salvar.");
+    }
+
+    return true;
 }
 
 /* =========================
@@ -138,12 +163,17 @@ const inputSenha2 = document.getElementById("inputSenha2");
 const erroSenha = document.getElementById("erroSenha");
 
 function abrirModalSenha(campo) {
-    // Só um campo em edição por vez
-    if (campoEmEdicao) cancelarEdicao();
+    if (!CAMPOS[campo]) return;
+
+    if (campoEmEdicao) {
+        cancelarEdicao();
+    }
 
     campoPendente = campo;
 
-    document.getElementById("campoAlvo").textContent = CAMPOS[campo].rotulo;
+    document.getElementById("campoAlvo").textContent =
+        CAMPOS[campo].rotulo;
+
     formSenha.reset();
     esconderErroSenha();
 
@@ -158,6 +188,7 @@ function fecharModalSenha() {
     modalSenha.hidden = true;
     modalSenha.classList.remove("aberto");
     document.body.classList.remove("modal-aberto");
+
     formSenha.reset();
     campoPendente = null;
 }
@@ -165,16 +196,21 @@ function fecharModalSenha() {
 function mostrarErroSenha(msg) {
     erroSenha.textContent = msg;
     erroSenha.hidden = false;
+
     inputSenha.classList.add("invalido");
     inputSenha2.classList.add("invalido");
 }
 
 function esconderErroSenha() {
     erroSenha.hidden = true;
+
     inputSenha.classList.remove("invalido");
     inputSenha2.classList.remove("invalido");
 }
 
+/* =========================
+   CONFIRMAR SENHA
+   ========================= */
 formSenha.addEventListener("submit", async function (event) {
     event.preventDefault();
 
@@ -187,7 +223,7 @@ formSenha.addEventListener("submit", async function (event) {
     }
 
     if (senha !== repetir) {
-        mostrarErroSenha("As senhas não conferem. Digite a mesma senha nos dois campos.");
+        mostrarErroSenha("As senhas não conferem.");
         return;
     }
 
@@ -195,46 +231,77 @@ formSenha.addEventListener("submit", async function (event) {
     botao.disabled = true;
 
     try {
-        const ok = await verificarSenha(senha);
+        const resp = await fetch("/api/aluno/confirmar-senha", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ senha })
+        });
 
-        if (!ok) {
-            mostrarErroSenha("Senha incorreta.");
+        const dados = await resp.json();
+
+        if (!resp.ok) {
+            mostrarErroSenha(dados.mensagem || "Senha incorreta.");
             return;
         }
 
         const campo = campoPendente;
+
         fecharModalSenha();
+
         iniciarEdicao(campo);
 
-    } catch (e) {
-        mostrarErroSenha("Não foi possível confirmar a senha. Tente novamente.");
+    } catch (erro) {
+        console.error("Erro ao confirmar senha:", erro);
+
+        mostrarErroSenha(
+            "Não foi possível confirmar a senha. Tente novamente."
+        );
+
     } finally {
         botao.disabled = false;
     }
 });
 
-[inputSenha, inputSenha2].forEach(input =>
-    input.addEventListener("input", esconderErroSenha)
-);
+[inputSenha, inputSenha2].forEach(input => {
+    input.addEventListener("input", esconderErroSenha);
+});
 
-// Clicar fora do modal ou apertar Esc fecha
+/* =========================
+   FECHAR MODAL
+   ========================= */
 modalSenha.addEventListener("click", function (event) {
-    if (event.target === modalSenha) fecharModalSenha();
+    if (event.target === modalSenha) {
+        fecharModalSenha();
+    }
 });
 
 document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
 
-    if (!modalSenha.hidden) fecharModalSenha();
-    else if (campoEmEdicao) cancelarEdicao();
+    if (!modalSenha.hidden) {
+        fecharModalSenha();
+    } else if (campoEmEdicao) {
+        cancelarEdicao();
+    }
 });
 
 /* =========================
-   MODO DE EDIÇÃO DO DADO
+   INICIAR EDIÇÃO
    ========================= */
 function iniciarEdicao(campo) {
     const config = CAMPOS[campo];
+
+    if (!config) return;
+
     const item = document.querySelector(`[data-campo="${campo}"]`);
+
+    if (!item) {
+        console.error("Campo não encontrado:", campo);
+        return;
+    }
+
     const valorAtual = item.querySelector(".dados-valor").textContent;
 
     campoEmEdicao = campo;
@@ -242,46 +309,79 @@ function iniciarEdicao(campo) {
 
     const area = document.createElement("div");
     area.className = "dados-edicao";
+
     area.innerHTML = `
-        <label class="campo-label" for="inputEdicao">${config.rotulo}</label>
-        <input class="campo-input" id="inputEdicao" type="${campo === "email" ? "email" : "text"}"
-               maxlength="${config.maxlength}" placeholder="${config.placeholder}">
+        <label class="campo-label" for="inputEdicao">
+            ${config.rotulo}
+        </label>
+
+        <input
+            class="campo-input"
+            id="inputEdicao"
+            type="${campo === "email" ? "email" : "text"}"
+            maxlength="${config.maxlength}"
+            placeholder="${config.placeholder}"
+        >
+
         <p class="campo-erro" id="erroEdicao" role="alert" hidden></p>
+
         <div class="form-acoes">
-            <button type="button" class="btn-cancelar">Cancelar</button>
-            <button type="button" class="btn-salvar">Salvar</button>
+            <button type="button" class="btn-cancelar">
+                Cancelar
+            </button>
+
+            <button type="button" class="btn-salvar">
+                Salvar
+            </button>
         </div>
     `;
+
     item.appendChild(area);
 
     const input = area.querySelector("#inputEdicao");
+
     input.value = valorAtual;
 
     input.addEventListener("input", function () {
         input.value = config.mascara(input.value);
+
         input.classList.remove("invalido");
         area.querySelector("#erroEdicao").hidden = true;
     });
 
     input.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") salvarEdicao();
+        if (event.key === "Enter") {
+            salvarEdicao();
+        }
     });
 
-    area.querySelector(".btn-cancelar").addEventListener("click", cancelarEdicao);
-    area.querySelector(".btn-salvar").addEventListener("click", salvarEdicao);
+    area.querySelector(".btn-cancelar")
+        .addEventListener("click", cancelarEdicao);
+
+    area.querySelector(".btn-salvar")
+        .addEventListener("click", salvarEdicao);
 
     input.focus();
     input.select();
 }
 
+/* =========================
+   ENCERRAR EDIÇÃO
+   ========================= */
 function encerrarEdicao() {
     if (!campoEmEdicao) return;
 
-    const item = document.querySelector(`[data-campo="${campoEmEdicao}"]`);
+    const item = document.querySelector(
+        `[data-campo="${campoEmEdicao}"]`
+    );
+
     item.classList.remove("editando");
 
     const area = item.querySelector(".dados-edicao");
-    if (area) area.remove();
+
+    if (area) {
+        area.remove();
+    }
 
     campoEmEdicao = null;
 }
@@ -290,11 +390,15 @@ function cancelarEdicao() {
     encerrarEdicao();
 }
 
+/* =========================
+   SALVAR EDIÇÃO
+   ========================= */
 async function salvarEdicao() {
     if (!campoEmEdicao) return;
 
     const campo = campoEmEdicao;
     const config = CAMPOS[campo];
+
     const item = document.querySelector(`[data-campo="${campo}"]`);
     const input = item.querySelector("#inputEdicao");
     const erro = item.querySelector("#erroEdicao");
@@ -306,34 +410,37 @@ async function salvarEdicao() {
     if (resultado !== true) {
         erro.textContent = resultado;
         erro.hidden = false;
+
         input.classList.add("invalido");
         input.focus();
+
         return;
     }
 
     botao.disabled = true;
+    botao.textContent = "Salvando...";
 
     try {
         await salvarNoBackend(campo, novoValor);
 
-        // Atualiza a interface
         item.querySelector(".dados-valor").textContent = novoValor;
-
-        // Guarda localmente
-        const salvos = lerDadosSalvos();
-        salvos[campo] = novoValor;
-        localStorage.setItem(CHAVE_STORAGE, JSON.stringify(salvos));
 
         encerrarEdicao();
 
-    } catch (e) {
-        erro.textContent = "Não foi possível salvar. Tente novamente.";
+    } catch (erroSalvar) {
+        console.error("Erro ao salvar:", erroSalvar);
+
+        erro.textContent = erroSalvar.message ||
+            "Não foi possível salvar. Tente novamente.";
+
         erro.hidden = false;
+
         botao.disabled = false;
+        botao.textContent = "Salvar";
     }
 }
 
 /* =========================
    INICIALIZAÇÃO
    ========================= */
-carregarDadosSalvos();
+carregarDadosAluno();

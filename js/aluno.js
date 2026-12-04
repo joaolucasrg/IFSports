@@ -91,11 +91,10 @@ async function carregarTreinos() {
 // Inscrever-se em um treino
 async function inscreverTreino(id) {
     try {
-        fetch(`/api/aluno/inscrever/${id}`, {
-                method: "POST",
-                credentials: "include"
-            }
-        );
+        const resposta = await fetch(`/api/aluno/inscrever/${id}`, {
+            method: "POST",
+            credentials: "include"
+        });
 
         const dados = await resposta.json();
 

@@ -1,5 +1,10 @@
 
-const API = "http://api/auth";
+const API = "https://ifsports-njxq.onrender.com/api/auth";
+
+// Devolve só o primeiro nome. Ex.: "João Lucas Ribeiro" -> "João"
+function primeiroNome(nomeCompleto) {
+    return String(nomeCompleto || "").trim().split(/\s+/)[0];
+}
 
 // Verifica se existe um usuário conectado
 async function verificarAcesso(tipoEsperado) {
@@ -21,11 +26,11 @@ async function verificarAcesso(tipoEsperado) {
             return null;
         }
 
-        // Mostra o nome do usuário, se existir esse elemento
+        // Mostra só o primeiro nome do usuário, se existir esse elemento
         const nome = document.getElementById("nomeAluno");
 
         if (nome) {
-            nome.textContent = dados.usuario.nome;
+            nome.textContent = primeiroNome(dados.usuario.nome) || "Aluno";
         }
 
         return dados.usuario;
