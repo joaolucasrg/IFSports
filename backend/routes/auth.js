@@ -3,6 +3,18 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const conexao = require('../database');
 
+const rateLimit = require('express-rate-limit');
+
+const limitarLogin = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        mensagem: 'Muitas tentativas de login. Aguarde 15 minutos.'
+    }
+});
+
 
 const router = express.Router();
 
@@ -11,7 +23,7 @@ const router = express.Router();
 // Confirmar senha do aluno
 
 
-router.post('/login', async (req, res) => {
+router.post('/login', limitarLogin, async (req, res) => {
     try {
         const { tipo, usuario, senha } = req.body;
 
@@ -81,7 +93,6 @@ router.post('/login', async (req, res) => {
             sameSite: 'lax',
             maxAge: 8 * 60 * 60 * 1000
         });
-        console.log("Destino do login:", tipo === 'aluno' ? 'aluno.html' : 'professor.html');
         return res.json({
             mensagem: 'Login realizado com sucesso!',
             tipo: tipo,

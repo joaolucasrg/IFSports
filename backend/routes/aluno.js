@@ -200,4 +200,80 @@ router.post('/inscrever/:id', verificarAluno, async (req, res) => {
     }
 });
 
+/* =========================
+   ATUALIZAR DADOS DO ALUNO
+   ========================= */
+router.patch('/dados', verificarAluno, async (req, res) => {
+    try {
+        const { campo, valor } = req.body;
+
+        const camposPermitidos = {
+            cpf: 'cpf',
+            nascimento: 'data_de_nascimento',
+            email: 'email'
+        };
+
+        if (!camposPermitidos[campo] || !valor) {
+            return res.status(400).json({
+                mensagem: 'Campo ou valor inválido.'
+            });
+        }
+
+        if (campo === 'cpf' &&
+            !/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(valor)) {
+            return res.status(400).json({
+                mensagem: 'CPF inválido.'
+            });
+        }
+
+        if (campo === 'email' &&
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) {
+            return res.status(400).json({
+                mensagem: 'E-mail inválido.'
+            });
+        }
+
+        let sql;
+        let parametros;
+
+        if (campo === 'nascimento') {
+            sql = `
+                UPDATE login_aluno
+                SET data_de_nascimento = STR_TO_DATE(?, '%d/%m/%Y')
+                WHERE matricula = ?
+            `;
+
+            parametros = [valor, req.usuario.matricula];
+
+        } else {
+            sql = `
+                UPDATE login_aluno
+                SET ${camposPermitidos[campo]} = ?
+                WHERE matricula = ?
+            `;
+
+            parametros = [valor, req.usuario.matricula];
+        }
+
+        await conexao.execute(sql, parametros);
+
+        return res.json({
+            mensagem: 'Dados atualizados com sucesso!'
+        });
+
+    } catch (erro) {
+        console.error('Erro ao atualizar dados:', erro);
+
+        if (erro.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({
+                mensagem: 'Este CPF ou e-mail já está cadastrado.'
+            });
+        }
+
+        return res.status(500).json({
+            mensagem: 'Erro ao atualizar dados.'
+        });
+    }
+});
+
 module.exports = router;

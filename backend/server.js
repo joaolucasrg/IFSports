@@ -74,9 +74,7 @@ const paginas = [
     'criarconta',
     'aluno',
     'dadosaluno',
-    'professor',
-    'recuperarsenha',
-    'novasenha'
+    'professor'
 ];
 
 paginas.forEach(pagina => {
