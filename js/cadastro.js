@@ -76,7 +76,7 @@ form.addEventListener("submit", async (e) => {
         return erro("CPF inválido. Confira os números.", form.cpf);
 
     if (senha.length < 8)
-        return erro("A senha deve ter pelo menos 6 caracteres.", form.senha);
+        return erro("A senha deve ter pelo menos 8 caracteres.", form.senha);
 
     if (senha !== repsenha)
         return erro("As senhas não são iguais.", form.repsenha);
