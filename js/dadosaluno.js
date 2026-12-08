@@ -28,19 +28,6 @@ function irParaPagina() {
    CONFIGURAÇÃO DOS CAMPOS
    ========================= */
 const CAMPOS = {
-    cpf: {
-        rotulo: "CPF",
-        placeholder: "000.000.000-00",
-        maxlength: 14,
-        mascara: v => v.replace(/\D/g, "").slice(0, 11)
-            .replace(/(\d{3})(\d)/, "$1.$2")
-            .replace(/(\d{3})(\d)/, "$1.$2")
-            .replace(/(\d{3})(\d{1,2})$/, "$1-$2"),
-        validar: v =>
-            /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(v) ||
-            "Informe um CPF completo (000.000.000-00)."
-    },
-
     nascimento: {
         rotulo: "Data de nascimento",
         placeholder: "dd/mm/aaaa",
