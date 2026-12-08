@@ -1537,3 +1537,350 @@ body.modal-aberto {
 
     object-fit: contain;
 }
+
+/* =========================
+        PÁGINA MEUS ESPORTES
+   ========================= */
+
+.esportes-page {
+    min-height: calc(100vh - 75px);
+
+    padding: 60px 10%;
+
+    background:
+        radial-gradient(circle at 80% 10%,
+            #d9f3e3,
+            transparent 35%);
+}
+
+.esportes-cabecalho {
+    margin-bottom: 40px;
+}
+
+.esportes-cabecalho h1 {
+    font-size: 40px;
+    letter-spacing: -1px;
+    line-height: 1.1;
+}
+
+.esportes-cabecalho p {
+    max-width: 520px;
+
+    margin-top: 10px;
+
+    color: #657069;
+
+    line-height: 1.5;
+}
+
+/* Grade de cards: 1 coluna no celular, 2 no tablet, 3 ou mais no desktop */
+
+.esportes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 20px;
+}
+
+.esporte-card {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+
+    padding: 26px;
+
+    border-radius: 15px;
+    border: 1px solid #e8ebe8;
+
+    background: white;
+
+    transition: 0.25s;
+}
+
+.esporte-card:hover {
+    transform: translateY(-3px);
+
+    border-color: #1d8b4c;
+
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.07);
+}
+
+.esporte-topo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.esporte-icone {
+    flex-shrink: 0;
+
+    width: 56px;
+    height: 56px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 15px;
+
+    background: #e5f5eb;
+
+    font-size: 28px;
+}
+
+.esporte-nome {
+    font-size: 21px;
+    line-height: 1.2;
+
+    word-break: break-word;
+}
+
+
+/* Dias de treino */
+
+.esporte-dias {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    padding-top: 20px;
+
+    border-top: 1px solid #e3e9e5;
+}
+
+.esporte-dias-titulo {
+    color: #657069;
+
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.esporte-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.esporte-grupo-nome {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dias-lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    list-style: none;
+}
+
+.dias-lista li {
+    padding: 6px 13px;
+
+    border-radius: 999px;
+
+    background: #e5f5eb;
+    color: #146b39;
+
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.dias-lista abbr {
+    text-decoration: none;
+    cursor: inherit;
+}
+
+.esporte-sem-dias {
+    color: #657069;
+
+    font-size: 14px;
+}
+
+
+/* Loading (esqueleto) */
+
+.esporte-skeleton,
+.esporte-skeleton:hover {
+    transform: none;
+
+    border-color: #e8ebe8;
+
+    box-shadow: none;
+}
+
+.sk {
+    border-radius: 10px;
+
+    background: linear-gradient(90deg, #eef1ee 25%, #f7f8f6 50%, #eef1ee 75%);
+    background-size: 200% 100%;
+
+    animation: skBrilho 1.4s ease-in-out infinite;
+}
+
+.sk-icone {
+    flex-shrink: 0;
+
+    width: 56px;
+    height: 56px;
+
+    border-radius: 15px;
+}
+
+.sk-linha {
+    height: 18px;
+}
+
+.sk-nome {
+    width: 55%;
+    height: 22px;
+}
+
+.sk-rotulo {
+    width: 35%;
+    height: 12px;
+}
+
+.sk-dias {
+    width: 80%;
+    height: 30px;
+
+    border-radius: 999px;
+}
+
+@keyframes skBrilho {
+    from { background-position: 200% 0; }
+    to   { background-position: -200% 0; }
+}
+
+
+/* Estado vazio e estado de erro */
+
+.esportes-vazio {
+    padding: 56px 24px;
+
+    border-radius: 20px;
+    border: 1px dashed #c9d4cd;
+
+    background: rgba(255, 255, 255, 0.7);
+
+    text-align: center;
+}
+
+.esportes-vazio-icone {
+    width: 68px;
+    height: 68px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin: 0 auto 18px;
+
+    border-radius: 18px;
+
+    background: #e5f5eb;
+
+    font-size: 32px;
+}
+
+.esportes-vazio h2 {
+    font-size: 22px;
+}
+
+.esportes-vazio p {
+    max-width: 420px;
+
+    margin: 8px auto 0;
+
+    color: #657069;
+
+    line-height: 1.5;
+}
+
+.esportes-vazio .btn-primary {
+    display: inline-block;
+
+    margin-top: 24px;
+
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.esportes-vazio .btn-primary:focus-visible {
+    outline: 2px solid #1d8b4c;
+    outline-offset: 2px;
+}
+
+
+/* Item atual no menu do perfil */
+
+.perfil-menu a[aria-current="page"] {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+
+/* Texto só para leitor de tela */
+
+.sr-only {
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+
+    margin: -1px;
+    padding: 0;
+
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+
+    border: 0;
+
+    white-space: nowrap;
+}
+
+
+/* Responsividade */
+
+@media (max-width: 900px) {
+    .esportes-page {
+        padding: 50px 6%;
+    }
+}
+
+@media (max-width: 600px) {
+    .esportes-page {
+        padding: 30px 5% 50px;
+    }
+
+    .esportes-cabecalho {
+        margin-bottom: 28px;
+    }
+
+    .esportes-cabecalho h1 {
+        font-size: 30px;
+    }
+
+    .esporte-card {
+        padding: 22px;
+    }
+
+    .esportes-vazio {
+        padding: 40px 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sk {
+        animation: none;
+    }
+
+    .esporte-card {
+        transition: none;
+    }
+
+    .esporte-card:hover {
+        transform: none;
+    }
+}

@@ -74,6 +74,7 @@ const paginas = [
     'criarconta',
     'aluno',
     'dadosaluno',
+    'meusesportes',
     'professor'
 ];
 

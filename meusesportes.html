@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Meus esportes</title>
+
+    <link rel="stylesheet" href="css/aluno.css">
+
+</head>
+
+
+<body>
+
+    <!-- =========================
+         CABEÇALHO (igual ao das outras páginas do aluno)
+    ========================= -->
+
+    <header>
+
+        <div class="logo">
+            <a href="aluno.html"><span>IF</span>Sports</a>
+        </div>
+
+
+        <nav>
+
+            <a href="aluno.html#inicio">
+                Início
+            </a>
+
+            <a href="aluno.html#modalidades">
+                Modalidades
+            </a>
+
+            <a href="aluno.html#treinos">
+                Treinos
+            </a>
+
+            <a href="aluno.html#competicoes">
+                Competições
+            </a>
+
+        </nav>
+
+
+        <div class="perfil-container">
+
+            <button class="perfil-btn" id="perfilBtn" type="button"
+                    aria-label="Menu do usuário" aria-haspopup="true" aria-expanded="false"
+                    onclick="togglePerfil()">
+                👤
+            </button>
+
+            <div class="perfil-menu" id="perfilMenu">
+
+                <h3>Olá, <span id="nomeAluno">Aluno</span>!</h3>
+
+                <p>Gerencie sua conta</p>
+
+                <a href="meusesportes.html" aria-current="page">
+                    ⚽ Meus esportes
+                </a>
+
+                <a href="dadosaluno.html">
+                    👤 Meus dados
+                </a>
+
+                <button type="button" onclick="encerrarSessao()">
+                    🚪 Sair
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- =========================
+         MEUS ESPORTES
+    ========================= -->
+
+    <main class="esportes-page" id="esportesPagina">
+
+        <div class="esportes-cabecalho">
+
+            <h1>Meus esportes</h1>
+
+            <p>
+                As modalidades da sua conta e os dias em que
+                você treina cada uma.
+            </p>
+
+        </div>
+
+        <!-- O JavaScript preenche aqui: skeleton, cards, estado vazio ou erro -->
+        <div id="esportesConteudo"></div>
+
+    </main>
+
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================= -->
+
+    <script src="js/autenticacao.js"></script>
+
+    <script src="js/meusesportes.js"></script>
+
+</body>
+
+</html>

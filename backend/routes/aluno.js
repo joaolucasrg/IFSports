@@ -200,6 +200,73 @@ router.post('/inscrever/:id', verificarAluno, async (req, res) => {
     }
 });
 
+// Listar as modalidades do aluno com os dias de treino de cada uma
+router.get('/esportes', verificarAluno, async (req, res) => {
+    try {
+        const [esportes] = await conexao.execute(`
+            SELECT
+                id_modalidade AS id,
+                modalidade_slug AS slug,
+                esporte AS nome
+            FROM vw_meus_esportes_aluno
+            WHERE matricula_aluno = ?
+            ORDER BY esporte ASC
+        `, [req.usuario.matricula]);
+
+        // Horários fixos (dia da semana) das modalidades do aluno.
+        // MIN(id_horario) mantém os grupos na ordem em que foram cadastrados.
+        const [horarios] = await conexao.execute(`
+            SELECT
+                h.id_modalidade,
+                h.grupo,
+                h.dia_semana,
+                MIN(h.id_horario) AS ordem
+            FROM vw_horarios h
+            INNER JOIN aluno_modalidade am
+                ON am.id_modalidade = h.id_modalidade
+            WHERE am.matricula_aluno = ?
+            GROUP BY h.id_modalidade, h.grupo, h.dia_semana
+            ORDER BY h.id_modalidade, ordem
+        `, [req.usuario.matricula]);
+
+        // modalidade -> grupo -> dias da semana
+        const porModalidade = new Map();
+
+        for (const h of horarios) {
+            if (!porModalidade.has(h.id_modalidade)) {
+                porModalidade.set(h.id_modalidade, new Map());
+            }
+
+            const grupos = porModalidade.get(h.id_modalidade);
+            const chave = h.grupo ?? '';
+
+            if (!grupos.has(chave)) {
+                grupos.set(chave, { nome: h.grupo, dias: [] });
+            }
+
+            grupos.get(chave).dias.push(h.dia_semana);
+        }
+
+        const resposta = esportes.map(esporte => ({
+            ...esporte,
+            grupos: [...(porModalidade.get(esporte.id)?.values() ?? [])]
+                .map(grupo => ({
+                    nome: grupo.nome,
+                    dias: grupo.dias.sort((a, b) => a - b)
+                }))
+        }));
+
+        return res.json(resposta);
+
+    } catch (erro) {
+        console.error('Erro ao carregar esportes do aluno:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao carregar os esportes.'
+        });
+    }
+});
+
 /* =========================
    ATUALIZAR DADOS DO ALUNO
    ========================= */
