@@ -57,9 +57,33 @@
         </nav>
 
 
-        <button class="btn-professor" onclick="irParaPagina()">
-            Painel do Professor
-        </button>
+        <div class="perfil-container">
+
+            <button class="perfil-btn" onclick="togglePerfil()">
+                👤
+            </button>
+
+            <div class="perfil-menu" id="perfilMenu">
+
+                <h3>Olá, <span id="nomeProf">Professor</span>!</h3>
+
+                <p>Gerencie sua conta</p>
+
+                <a href="#">
+                    📊 Frequências
+                </a>
+
+                <a href="#">
+                    📁 Pasta Documental
+                </a>
+
+                <button onclick="encerrarSessao()">
+                    🚪 Sair
+                </button>
+
+            </div>
+
+        </div>
 
     </header>
 
@@ -614,6 +638,7 @@
     <script src="js/modal.js"></script>
     <script src="js/editar-treino.js"></script>
     <script src="js/competicoes.js"></script>
+    <script src="js/aluno.js"></script>
 </body>
 
 </html>
