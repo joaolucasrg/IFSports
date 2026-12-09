@@ -1884,3 +1884,164 @@ body.modal-aberto {
         transform: none;
     }
 }
+
+/* =========================
+     EDIÇÃO DE TREINO (PROFESSOR)
+   ========================= */
+
+/* O modal de edição abre por cima do modal de horários */
+.modal-overlay.modal-sobreposto {
+    z-index: 210;
+}
+
+.modal-edicao {
+    max-width: 480px;
+}
+
+.modal-edicao .modal-icone {
+    font-size: 26px;
+}
+
+/* Linha de treino no modo professor: dia e local, horário e lápis */
+.horario-info {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.horario-local {
+    color: #657069;
+
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+/* Dentro da linha o lápis fica no fluxo (não no canto, como em Meus dados) */
+.modal-horarios li .btn-editar {
+    position: static;
+    flex-shrink: 0;
+}
+
+/* Realce rápido da linha que acabou de ser editada */
+.modal-horarios li.horario-atualizado {
+    animation: horarioDestaque 1.6s ease-out;
+}
+
+@keyframes horarioDestaque {
+    from { background: #e5f5eb; }
+    to   { background: transparent; }
+}
+
+/* Campos do formulário de edição */
+.campo-par {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.campo-label small {
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+select.campo-input {
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    /* No celular o horário desce para a segunda linha */
+    .modal-horarios li.horario-editavel {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            "info acao"
+            "hora hora";
+        row-gap: 10px;
+    }
+
+    .horario-editavel .horario-info {
+        grid-area: info;
+    }
+
+    .horario-editavel .btn-editar {
+        grid-area: acao;
+    }
+
+    .horario-editavel .horario-hora {
+        grid-area: hora;
+        justify-self: start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-horarios li.horario-atualizado {
+        animation: none;
+    }
+}
+
+/* =========================
+     ADICIONAR HORÁRIO (PROFESSOR)
+   ========================= */
+
+.btn-adicionar-horario {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    width: 100%;
+
+    margin-top: 18px;
+    padding: 12px 20px;
+
+    border: 1.5px solid #1d8b4c;
+    border-radius: 9px;
+
+    background: #1d8b4c;
+    color: white;
+
+    font-size: 15px;
+
+    transition: 0.2s;
+}
+
+.btn-adicionar-horario span {
+    font-size: 20px;
+    line-height: 1;
+}
+
+.btn-adicionar-horario:hover {
+    background: #146b39;
+    border-color: #146b39;
+}
+
+.btn-adicionar-horario:focus-visible {
+    outline: 2px solid #1d8b4c;
+    outline-offset: 2px;
+}
+
+/* Quando já existem horários, o botão fica discreto */
+.btn-adicionar-horario.secundario {
+    background: white;
+    color: #1d8b4c;
+}
+
+.btn-adicionar-horario.secundario:hover {
+    background: #e5f5eb;
+    color: #146b39;
+}
+
+/* Logo abaixo do aviso de "nenhum horário" */
+.modal-vazio + .btn-adicionar-horario {
+    margin-top: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-adicionar-horario {
+        transition: none;
+    }
+}
