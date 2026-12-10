@@ -96,7 +96,7 @@ router.post('/login', limitarLogin, async (req, res) => {
         return res.json({
             mensagem: 'Login realizado com sucesso!',
             tipo: tipo,
-            destino: tipo === 'aluno' ? 'aluno.html' : 'professor.html'
+            destino: tipo === 'aluno' ? 'aluno.html' : 'tliniprofessor.html'
         });
 
     } catch (erro) {
