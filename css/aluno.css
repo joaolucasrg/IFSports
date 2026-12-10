@@ -2046,137 +2046,338 @@ select.campo-input {
     }
 }
 
-
 /* =========================
-     DATAS DAS COMPETIÇÕES
+     EDITAR ESPORTES (ALUNO)
    ========================= */
 
-/* Fase sem data divulgada (aluno e professor) */
-.modal-horarios span.data-nao-divulgada {
-    background: #f1f3f1;
-    color: #657069;
-
-    font-style: italic;
+/* Cabeçalho da página: texto à esquerda, botão à direita */
+.esportes-cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px 24px;
 }
 
-/* No professor o modal ganha largura para caber início, término e o aviso */
-.modal.modal-datas {
-    max-width: 680px;
-}
-
-.fase-lista {
-    list-style: none;
-}
-
-.fase-edicao {
-    padding: 16px 20px 20px;
-
-    border-bottom: 1px solid #e3e9e5;
-}
-
-.fase-edicao:last-child {
-    border-bottom: none;
-}
-
-.fase-nome {
-    display: block;
-
-    font-size: 15px;
-    font-weight: 600;
-}
-
-.fase-campos {
-    display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    align-items: end;
-    gap: 12px;
-}
-
-.fase-campos .campo-label {
-    margin-top: 10px;
-}
-
-/* Sem isso o campo de data empurra a grade para fora do modal no celular */
-.fase-campos > div,
-.fase-campos .campo-input {
+.esportes-cabecalho-texto {
+    flex: 1 1 320px;
     min-width: 0;
 }
 
-/* Checkbox ao lado dos campos de data */
-.fase-toggle {
-    display: flex;
+.btn-editar-esportes {
+    display: inline-flex;
     align-items: center;
     gap: 8px;
 
-    min-height: 46px;
-    padding: 0 4px;
-
-    color: #17231b;
-
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-
-    cursor: pointer;
-    user-select: none;
+    flex-shrink: 0;
 }
 
-.fase-toggle input {
-    width: 18px;
-    height: 18px;
-
-    accent-color: #1d8b4c;
-
-    cursor: pointer;
+.btn-editar-esportes[hidden] {
+    display: none;
 }
 
-.fase-toggle input:focus-visible {
+.btn-editar-esportes:focus-visible {
     outline: 2px solid #1d8b4c;
     outline-offset: 2px;
 }
 
-.fase-edicao.sem-data .fase-toggle {
-    color: #146b39;
+/* Lista de modalidades dentro do modal */
+.esportes-opcoes-grupo {
+    min-width: 0;
+
+    margin: 16px 0 0;
+    padding: 0;
+
+    border: 0;
 }
 
-.campo-input:disabled {
-    background: #f1f3f1;
-    color: #9aa39d;
-
-    cursor: not-allowed;
+.esportes-opcoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
 }
 
-/* Realce rápido do card que acabou de ser atualizado */
-.comp-card.atualizado {
-    animation: compDestaque 1.6s ease-out;
+.esporte-opcao {
+    position: relative;
+
+    display: block;
 }
 
-@keyframes compDestaque {
-    from { background: #e5f5eb; }
-    to   { background: white; }
+/* O checkbox de verdade cobre o card inteiro (teclado e leitor de tela funcionam) */
+.esporte-opcao-input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    width: 100%;
+    height: 100%;
+
+    margin: 0;
+
+    opacity: 0;
+    cursor: pointer;
 }
 
-@media (max-width: 640px) {
-    .fase-campos {
-        grid-template-columns: 1fr 1fr;
+.esporte-opcao-caixa {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px 14px;
+
+    border: 1.5px solid #e8ebe8;
+    border-radius: 14px;
+
+    background: white;
+
+    transition: 0.2s;
+}
+
+.esporte-opcao:hover .esporte-opcao-caixa {
+    border-color: #1d8b4c;
+}
+
+.esporte-opcao-icone {
+    flex-shrink: 0;
+
+    width: 40px;
+    height: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 12px;
+
+    background: #f1f4f2;
+
+    font-size: 22px;
+
+    transition: 0.2s;
+}
+
+.esporte-opcao-nome {
+    flex: 1;
+    min-width: 0;
+
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+/* Bolinha à direita: vazia = não selecionado, verde com ✓ = selecionado */
+.esporte-opcao-marca {
+    flex-shrink: 0;
+
+    width: 24px;
+    height: 24px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 2px solid #8a968e;
+    border-radius: 50%;
+
+    color: transparent;
+
+    transition: 0.2s;
+}
+
+.esporte-opcao-input:checked + .esporte-opcao-caixa {
+    border-color: #1d8b4c;
+
+    background: #e5f5eb;
+}
+
+.esporte-opcao-input:checked + .esporte-opcao-caixa .esporte-opcao-icone {
+    background: white;
+}
+
+.esporte-opcao-input:checked + .esporte-opcao-caixa .esporte-opcao-marca {
+    border-color: #1d8b4c;
+
+    background: #1d8b4c;
+    color: white;
+}
+
+.esporte-opcao-input:focus-visible + .esporte-opcao-caixa {
+    outline: 2px solid #1d8b4c;
+    outline-offset: 2px;
+}
+
+.esporte-opcao-input:disabled {
+    cursor: default;
+}
+
+.esporte-opcao-input:disabled + .esporte-opcao-caixa {
+    opacity: 0.6;
+}
+
+.esporte-opcao-skeleton {
+    height: 66px;
+
+    border-radius: 14px;
+}
+
+/* Erro ao carregar a lista de modalidades (dentro do modal) */
+.esportes-opcoes-erro {
+    grid-column: 1 / -1;
+
+    padding: 24px 16px;
+
+    border: 1px dashed #c9d4cd;
+    border-radius: 14px;
+
+    color: #657069;
+
+    text-align: center;
+}
+
+.esportes-opcoes-erro .btn-primary {
+    margin-top: 14px;
+}
+
+.esportes-contador {
+    margin-top: 16px;
+
+    color: #657069;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Aviso de que remover um esporte cancela inscrições */
+.esportes-aviso {
+    margin-top: 10px;
+    padding: 10px 12px;
+
+    border: 1px solid #e8ebe8;
+    border-radius: 10px;
+
+    background: #f7f8f6;
+    color: #4d5a52;
+
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.esportes-aviso[hidden] {
+    display: none;
+}
+
+/* Confirmação rápida depois de salvar */
+.esportes-toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    z-index: 300;
+
+    max-width: calc(100% - 32px);
+
+    padding: 12px 18px;
+
+    border-radius: 12px;
+
+    background: #17231b;
+    color: white;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+
+    transform: translateX(-50%);
+
+    animation: toastEntrada 0.25s ease-out both;
+}
+
+.esportes-toast:empty {
+    display: none;
+}
+
+@keyframes toastEntrada {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 12px);
     }
 
-    .fase-campos .campo-input {
-        padding: 12px 8px;
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
 
-        font-size: 14px;
+@media (max-width: 600px) {
+    .esportes-cabecalho-texto {
+        flex-basis: 100%;
     }
 
-    .fase-toggle {
-        grid-column: 1 / -1;
+    .btn-editar-esportes {
+        width: 100%;
 
-        min-height: 0;
-        padding: 0;
+        justify-content: center;
+    }
+
+    .esportes-toast {
+        bottom: 18px;
+    }
+}
+
+@media (max-width: 520px) {
+    .esportes-opcoes {
+        grid-template-columns: 1fr;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .comp-card.atualizado {
+    .esporte-opcao-caixa,
+    .esporte-opcao-icone,
+    .esporte-opcao-marca {
+        transition: none;
+    }
+
+    .esportes-toast {
         animation: none;
+    }
+}
+
+
+/* Rodapé do editor de esportes: erro + botões sempre à vista */
+.esportes-rodape {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+
+    margin: 0 -32px -32px;
+    padding: 0 32px 32px;
+
+    background: white;
+}
+
+/* Esmaece o que passa por trás do rodapé quando a lista está rolada */
+.esportes-rodape::before {
+    content: "";
+
+    position: absolute;
+    top: -16px;
+    right: 0;
+    left: 0;
+
+    height: 16px;
+
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), white);
+
+    pointer-events: none;
+}
+
+@media (max-width: 600px) {
+    .esportes-rodape {
+        margin: 0 -22px -26px;
+        padding: 0 22px 26px;
+    }
+
+    .esportes-rodape .form-acoes {
+        margin-top: 12px;
     }
 }

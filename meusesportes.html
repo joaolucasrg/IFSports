@@ -88,12 +88,23 @@
 
         <div class="esportes-cabecalho">
 
-            <h1>Meus esportes</h1>
+            <div class="esportes-cabecalho-texto">
 
-            <p>
-                As modalidades da sua conta e os dias em que
-                você treina cada uma.
-            </p>
+                <h1>Meus esportes</h1>
+
+                <p>
+                    As modalidades da sua conta e os dias em que
+                    você treina cada uma.
+                </p>
+
+            </div>
+
+            <!-- Aparece depois que a lista carrega -->
+            <button type="button" class="btn-primary btn-editar-esportes" id="botaoEditarEsportes"
+                    aria-haspopup="dialog" hidden>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                Editar Esportes
+            </button>
 
         </div>
 
@@ -101,6 +112,57 @@
         <div id="esportesConteudo"></div>
 
     </main>
+
+
+    <!-- =========================
+         MODAL: EDITAR ESPORTES
+    ========================= -->
+
+    <div class="modal-overlay" id="modalEditarEsportes" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloEditarEsportes">
+
+            <div class="modal-topo">
+                <button type="button" class="modal-fechar" id="fecharEditarEsportes" aria-label="Fechar">×</button>
+                <div class="modal-icone">⚽</div>
+                <h3 id="tituloEditarEsportes">Editar Esportes</h3>
+            </div>
+
+            <form class="modal-corpo" id="formEditarEsportes" novalidate>
+
+                <p class="senha-aviso" id="textoEditarEsportes">
+                    Marque as modalidades que você pratica.
+                    Você precisa manter pelo menos uma.
+                </p>
+
+                <fieldset class="esportes-opcoes-grupo" id="grupoOpcoesEsportes" aria-describedby="textoEditarEsportes">
+                    <legend class="sr-only">Modalidades disponíveis</legend>
+
+                    <div class="esportes-opcoes" id="listaOpcoesEsportes"></div>
+                </fieldset>
+
+                <p class="esportes-contador" id="contadorEsportes"></p>
+
+                <p class="esportes-aviso" id="avisoRemocaoEsportes" hidden></p>
+
+                <!-- Fica colado no fundo do modal: a mensagem de erro e os botões
+                     continuam à vista mesmo com a lista rolada (celular) -->
+                <div class="esportes-rodape">
+
+                    <p class="campo-erro" id="erroEditarEsportes" role="alert" hidden></p>
+
+                    <div class="form-acoes">
+                        <button type="button" class="btn-cancelar" id="cancelarEditarEsportes">Cancelar</button>
+                        <button type="submit" class="btn-salvar" id="botaoSalvarEsportes">Salvar Alterações</button>
+                    </div>
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmação rápida depois de salvar (leitor de tela anuncia o texto) -->
+    <div class="esportes-toast" id="esportesStatus" role="status"></div>
 
 
     <!-- =========================

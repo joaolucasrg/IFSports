@@ -200,63 +200,67 @@ router.post('/inscrever/:id', verificarAluno, async (req, res) => {
     }
 });
 
+// Modalidades do aluno, cada uma com os dias de treino
+async function buscarEsportesDoAluno(matricula) {
+
+    const [esportes] = await conexao.execute(`
+        SELECT
+            id_modalidade AS id,
+            modalidade_slug AS slug,
+            esporte AS nome
+        FROM vw_meus_esportes_aluno
+        WHERE matricula_aluno = ?
+        ORDER BY esporte ASC
+    `, [matricula]);
+
+    // Horários fixos (dia da semana) das modalidades do aluno.
+    // MIN(id_horario) mantém os grupos na ordem em que foram cadastrados.
+    const [horarios] = await conexao.execute(`
+        SELECT
+            h.id_modalidade,
+            h.grupo,
+            h.dia_semana,
+            MIN(h.id_horario) AS ordem
+        FROM vw_horarios h
+        INNER JOIN aluno_modalidade am
+            ON am.id_modalidade = h.id_modalidade
+        WHERE am.matricula_aluno = ?
+        GROUP BY h.id_modalidade, h.grupo, h.dia_semana
+        ORDER BY h.id_modalidade, ordem
+    `, [matricula]);
+
+    // modalidade -> grupo -> dias da semana
+    const porModalidade = new Map();
+
+    for (const h of horarios) {
+        if (!porModalidade.has(h.id_modalidade)) {
+            porModalidade.set(h.id_modalidade, new Map());
+        }
+
+        const grupos = porModalidade.get(h.id_modalidade);
+        const chave = h.grupo ?? '';
+
+        if (!grupos.has(chave)) {
+            grupos.set(chave, { nome: h.grupo, dias: [] });
+        }
+
+        grupos.get(chave).dias.push(h.dia_semana);
+    }
+
+    return esportes.map(esporte => ({
+        ...esporte,
+        grupos: [...(porModalidade.get(esporte.id)?.values() ?? [])]
+            .map(grupo => ({
+                nome: grupo.nome,
+                dias: grupo.dias.sort((a, b) => a - b)
+            }))
+    }));
+}
+
 // Listar as modalidades do aluno com os dias de treino de cada uma
 router.get('/esportes', verificarAluno, async (req, res) => {
     try {
-        const [esportes] = await conexao.execute(`
-            SELECT
-                id_modalidade AS id,
-                modalidade_slug AS slug,
-                esporte AS nome
-            FROM vw_meus_esportes_aluno
-            WHERE matricula_aluno = ?
-            ORDER BY esporte ASC
-        `, [req.usuario.matricula]);
-
-        // Horários fixos (dia da semana) das modalidades do aluno.
-        // MIN(id_horario) mantém os grupos na ordem em que foram cadastrados.
-        const [horarios] = await conexao.execute(`
-            SELECT
-                h.id_modalidade,
-                h.grupo,
-                h.dia_semana,
-                MIN(h.id_horario) AS ordem
-            FROM vw_horarios h
-            INNER JOIN aluno_modalidade am
-                ON am.id_modalidade = h.id_modalidade
-            WHERE am.matricula_aluno = ?
-            GROUP BY h.id_modalidade, h.grupo, h.dia_semana
-            ORDER BY h.id_modalidade, ordem
-        `, [req.usuario.matricula]);
-
-        // modalidade -> grupo -> dias da semana
-        const porModalidade = new Map();
-
-        for (const h of horarios) {
-            if (!porModalidade.has(h.id_modalidade)) {
-                porModalidade.set(h.id_modalidade, new Map());
-            }
-
-            const grupos = porModalidade.get(h.id_modalidade);
-            const chave = h.grupo ?? '';
-
-            if (!grupos.has(chave)) {
-                grupos.set(chave, { nome: h.grupo, dias: [] });
-            }
-
-            grupos.get(chave).dias.push(h.dia_semana);
-        }
-
-        const resposta = esportes.map(esporte => ({
-            ...esporte,
-            grupos: [...(porModalidade.get(esporte.id)?.values() ?? [])]
-                .map(grupo => ({
-                    nome: grupo.nome,
-                    dias: grupo.dias.sort((a, b) => a - b)
-                }))
-        }));
-
-        return res.json(resposta);
+        return res.json(await buscarEsportesDoAluno(req.usuario.matricula));
 
     } catch (erro) {
         console.error('Erro ao carregar esportes do aluno:', erro);
@@ -264,6 +268,162 @@ router.get('/esportes', verificarAluno, async (req, res) => {
         return res.status(500).json({
             mensagem: 'Erro ao carregar os esportes.'
         });
+    }
+});
+
+// Listar todas as modalidades do sistema (para o aluno escolher os esportes)
+router.get('/modalidades', verificarAluno, async (req, res) => {
+    try {
+        const [modalidades] = await conexao.execute(`
+            SELECT
+                id_modalidade AS id,
+                slug,
+                nome
+            FROM modalidade
+            ORDER BY nome ASC
+        `);
+
+        return res.json(modalidades);
+
+    } catch (erro) {
+        console.error('Erro ao carregar modalidades:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao carregar as modalidades.'
+        });
+    }
+});
+
+// Trocar os esportes do aluno.
+// Recebe { modalidades: [id, id, ...] } com TODOS os esportes que ele quer ter.
+// Tudo acontece numa transação: ou muda tudo, ou não muda nada.
+const MAX_MODALIDADES = 50;
+
+router.put('/esportes', verificarAluno, async (req, res) => {
+
+    const matricula = req.usuario.matricula;
+    const recebidas = req.body ? req.body.modalidades : undefined;
+
+    if (
+        !Array.isArray(recebidas) ||
+        recebidas.length > MAX_MODALIDADES ||
+        !recebidas.every(id => Number.isInteger(id) && id > 0)
+    ) {
+        return res.status(400).json({
+            mensagem: 'Lista de modalidades inválida.'
+        });
+    }
+
+    const ids = [...new Set(recebidas)];
+
+    if (ids.length === 0) {
+        return res.status(400).json({
+            mensagem: 'Você deve manter pelo menos um esporte selecionado.'
+        });
+    }
+
+    const conn = await conexao.getConnection();
+    let confirmado = false;
+
+    try {
+        await conn.beginTransaction();
+
+        // Trava o aluno: dois salvamentos ao mesmo tempo viram um depois do outro
+        const [alunos] = await conn.execute(
+            'SELECT matricula FROM login_aluno WHERE matricula = ? FOR UPDATE',
+            [matricula]
+        );
+
+        if (alunos.length === 0) {
+            await conn.rollback();
+
+            return res.status(404).json({
+                mensagem: 'Aluno não encontrado.'
+            });
+        }
+
+        const marcas = ids.map(() => '?').join(', ');
+
+        const [existentes] = await conn.execute(
+            `SELECT id_modalidade FROM modalidade WHERE id_modalidade IN (${marcas})`,
+            ids
+        );
+
+        if (existentes.length !== ids.length) {
+            await conn.rollback();
+
+            return res.status(400).json({
+                mensagem: 'Modalidade inválida.'
+            });
+        }
+
+        const [atuais] = await conn.execute(
+            'SELECT id_modalidade FROM aluno_modalidade WHERE matricula_aluno = ?',
+            [matricula]
+        );
+
+        const idsAtuais = atuais.map(linha => linha.id_modalidade);
+        const remover = idsAtuais.filter(id => !ids.includes(id));
+        const adicionar = ids.filter(id => !idsAtuais.includes(id));
+
+        if (remover.length > 0) {
+            const marcasRemover = remover.map(() => '?').join(', ');
+
+            // Cancela as inscrições em treinos que ainda não começaram.
+            // As de treinos que já passaram ficam no histórico.
+            await conn.execute(`
+                DELETE i
+                FROM inscricao_treino i
+                INNER JOIN treino t
+                    ON t.id_treino = i.id_treino
+                WHERE i.matricula_aluno = ?
+                AND t.id_modalidade IN (${marcasRemover})
+                AND TIMESTAMP(t.data_treino, t.horario) > NOW()
+            `, [matricula, ...remover]);
+
+            await conn.execute(`
+                DELETE FROM aluno_modalidade
+                WHERE matricula_aluno = ?
+                AND id_modalidade IN (${marcasRemover})
+            `, [matricula, ...remover]);
+        }
+
+        if (adicionar.length > 0) {
+            const valores = adicionar.map(() => '(?, ?)').join(', ');
+
+            await conn.execute(
+                `INSERT INTO aluno_modalidade (matricula_aluno, id_modalidade) VALUES ${valores}`,
+                adicionar.flatMap(id => [matricula, id])
+            );
+        }
+
+        await conn.commit();
+        confirmado = true;
+
+        return res.json(await buscarEsportesDoAluno(matricula));
+
+    } catch (erro) {
+        if (!confirmado) {
+            try { await conn.rollback(); } catch (_) { /* nada a desfazer */ }
+        }
+
+        console.error('Erro ao atualizar esportes do aluno:', erro);
+
+        if (erro.code === 'ER_TABLEACCESS_DENIED_ERROR') {
+            console.error(
+                'O usuário do banco precisa de DELETE em aluno_modalidade e inscricao_treino ' +
+                '(veja os GRANT comentados em banco_login.sql).'
+            );
+        }
+
+        return res.status(500).json({
+            mensagem: confirmado
+                ? 'Seus esportes foram salvos, mas não foi possível atualizar a lista. Recarregue a página.'
+                : 'Erro ao salvar os esportes.'
+        });
+
+    } finally {
+        conn.release();
     }
 });
 

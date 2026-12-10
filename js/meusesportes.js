@@ -39,10 +39,11 @@ document.addEventListener("keydown", function (event) {
    CONFIGURAÇÃO
    ========================= */
 
-// Coloque true para trabalhar na tela sem backend/banco (usa ESPORTES_MOCK).
+// Coloque true para trabalhar na tela sem backend/banco (usa CATALOGO_MOCK).
 const USAR_MOCK = false;
 
 const URL_ESPORTES = "/api/aluno/esportes";
+const URL_MODALIDADES = "/api/aluno/modalidades";
 
 // Convenção do banco (vw_horarios): 1 = segunda ... 7 = domingo
 const DIAS_SEMANA = {
@@ -84,12 +85,21 @@ function iconeDoEsporte(slug) {
    [{ id, slug, nome, grupos: [{ nome: string|null, dias: [1..7] }] }]
    "grupos" vem vazio quando a modalidade ainda não tem horários.
    ========================= */
-const ESPORTES_MOCK = [
+
+// Catálogo de teste: as mesmas 8 modalidades do banco (ids do script SQL)
+const CATALOGO_MOCK = [
     {
         id: 1, slug: "futsal", nome: "Futsal",
         grupos: [
             { nome: "Masculino", dias: [4, 5] },
             { nome: "Feminino",  dias: [1, 3] }
+        ]
+    },
+    { id: 2, slug: "futebol", nome: "Futebol Society", grupos: [] },
+    {
+        id: 3, slug: "handebol", nome: "Handebol",
+        grupos: [
+            { nome: "Noite", dias: [3, 4, 5] }
         ]
     },
     {
@@ -99,27 +109,35 @@ const ESPORTES_MOCK = [
             { nome: "Tarde", dias: [3, 4] }
         ]
     },
-    {
-        id: 3, slug: "handebol", nome: "Handebol",
-        grupos: [
-            { nome: "Noite", dias: [3, 4, 5] }
-        ]
-    },
     { id: 5, slug: "volei", nome: "Vôlei", grupos: [] },
+    { id: 6, slug: "natacao", nome: "Natação", grupos: [] },
+    { id: 7, slug: "atletismo", nome: "Atletismo", grupos: [] },
     { id: 8, slug: "tenis-de-mesa", nome: "Tênis de mesa", grupos: [] }
 ];
 
-// Devolve a lista de esportes, ou null se a sessão caiu (e já redirecionou).
-async function buscarEsportes() {
+// Esportes do aluno no modo de teste (muda quando ele salva)
+let idsMock = [1, 3, 4, 5, 8];
 
-    if (USAR_MOCK) {
-        await new Promise(resolver => setTimeout(resolver, 700));
-        return ESPORTES_MOCK;
-    }
+function porNome(a, b) {
+    return a.nome.localeCompare(b.nome, "pt-BR");
+}
 
-    const resposta = await fetch(URL_ESPORTES, {
+function esportesDoMock() {
+    return CATALOGO_MOCK.filter(m => idsMock.includes(m.id)).sort(porNome);
+}
+
+function esperar(ms) {
+    return new Promise(resolver => setTimeout(resolver, ms));
+}
+
+// Chamada à API: devolve o JSON, ou null se a sessão caiu (e já redirecionou).
+// Em erro lança Error; "amigavel" é a mensagem do servidor, pronta para mostrar.
+async function chamarApi(url, opcoes) {
+
+    const resposta = await fetch(url, {
         credentials: "include",
-        cache: "no-store"
+        cache: "no-store",
+        ...opcoes
     });
 
     if (resposta.status === 401 || resposta.status === 403) {
@@ -127,11 +145,61 @@ async function buscarEsportes() {
         return null;
     }
 
-    if (!resposta.ok) {
-        throw new Error("Resposta " + resposta.status);
+    let corpo = null;
+
+    try {
+        corpo = await resposta.json();
+    } catch (e) {
+        // resposta sem corpo JSON
     }
 
-    return resposta.json();
+    if (!resposta.ok) {
+        const erro = new Error("Resposta " + resposta.status);
+
+        erro.amigavel = corpo && corpo.mensagem ? corpo.mensagem : null;
+
+        throw erro;
+    }
+
+    return corpo;
+}
+
+// Os esportes do aluno
+async function buscarEsportes() {
+
+    if (USAR_MOCK) {
+        await esperar(700);
+        return esportesDoMock();
+    }
+
+    return chamarApi(URL_ESPORTES);
+}
+
+// Todas as modalidades do sistema (para escolher no editor)
+async function buscarModalidades() {
+
+    if (USAR_MOCK) {
+        await esperar(400);
+        return CATALOGO_MOCK.map(({ id, slug, nome }) => ({ id, slug, nome })).sort(porNome);
+    }
+
+    return chamarApi(URL_MODALIDADES);
+}
+
+// Troca os esportes do aluno. Devolve a lista nova, no mesmo formato de buscarEsportes().
+async function salvarEsportes(ids) {
+
+    if (USAR_MOCK) {
+        await esperar(500);
+        idsMock = [...ids];
+        return esportesDoMock();
+    }
+
+    return chamarApi(URL_ESPORTES, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ modalidades: ids })
+    });
 }
 
 
@@ -290,14 +358,15 @@ function criarEstadoCheio(icone, titulo, texto, acao) {
 
 function mostrarVazio() {
 
-    const link = criar("a", "btn-primary", "Ver modalidades");
-    link.href = "aluno.html#modalidades";
+    const botao = criar("button", "btn-primary", "Escolher esportes");
+    botao.type = "button";
+    botao.addEventListener("click", abrirEditorEsportes);
 
     mostrar(criarEstadoCheio(
         "🏅",
         "Nenhum esporte por aqui ainda",
-        "As modalidades vinculadas à sua conta aparecem aqui, junto com os dias de treino de cada uma.",
-        link
+        "Escolha as modalidades que você pratica e os dias de treino de cada uma aparecem aqui.",
+        botao
     ));
 }
 
@@ -319,9 +388,25 @@ function mostrarErro() {
 /* =========================
    CARREGAR
    ========================= */
+
+const botaoEditar = document.getElementById("botaoEditarEsportes");
+
+// Estado da tela: os esportes que o aluno tem agora
+let esportesDoAluno = [];
+
+function exibirEsportes(esportes) {
+
+    if (esportes.length === 0) {
+        mostrarVazio();
+    } else {
+        mostrarEsportes(esportes);
+    }
+}
+
 async function carregarEsportes() {
 
     mostrarCarregando();
+    botaoEditar.hidden = true;
 
     try {
 
@@ -333,11 +418,10 @@ async function carregarEsportes() {
             throw new Error("Resposta fora do formato esperado.");
         }
 
-        if (esportes.length === 0) {
-            mostrarVazio();
-        } else {
-            mostrarEsportes(esportes);
-        }
+        esportesDoAluno = esportes;
+        botaoEditar.hidden = false;
+
+        exibirEsportes(esportes);
 
     } catch (erro) {
 
@@ -349,5 +433,354 @@ async function carregarEsportes() {
         conteudo.removeAttribute("aria-busy");
     }
 }
+
+
+/* =========================
+   EDITAR ESPORTES
+   O aluno marca e desmarca as modalidades dele, sempre com pelo menos uma.
+   Salva com PUT /api/aluno/esportes e a lista da tela é trocada pela resposta.
+   ========================= */
+
+const MSG_MINIMO = "Você deve manter pelo menos um esporte selecionado.";
+const MSG_MINIMO_TROCA = MSG_MINIMO + " Para trocar, marque o novo antes de desmarcar este.";
+const MSG_ZERO_AO_SALVAR = "Selecione pelo menos um esporte para salvar.";
+
+const SVG_MARCA = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+const modalEditar = document.getElementById("modalEditarEsportes");
+const formEditar = document.getElementById("formEditarEsportes");
+const grupoOpcoes = document.getElementById("grupoOpcoesEsportes");
+const listaOpcoes = document.getElementById("listaOpcoesEsportes");
+const contadorEsportes = document.getElementById("contadorEsportes");
+const avisoRemocao = document.getElementById("avisoRemocaoEsportes");
+const erroEditar = document.getElementById("erroEditarEsportes");
+const botaoSalvarEsportes = document.getElementById("botaoSalvarEsportes");
+const botaoCancelarEsportes = document.getElementById("cancelarEditarEsportes");
+const botaoFecharEsportes = document.getElementById("fecharEditarEsportes");
+const toastEsportes = document.getElementById("esportesStatus");
+
+let catalogo = null;           // todas as modalidades (busca só na primeira vez)
+let botaoOrigem = null;        // quem abriu o editor (para devolver o foco)
+let aberturaAtual = 0;         // ignora respostas de uma abertura que já fechou
+let salvando = false;
+let timerAviso = null;
+
+// "Futsal", "Futsal e Vôlei", "Futsal, Vôlei e Natação"
+function juntar(nomes) {
+
+    if (nomes.length <= 1) return nomes.join("");
+
+    return nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1];
+}
+
+function idsSelecionados() {
+    return [...listaOpcoes.querySelectorAll('input[type="checkbox"]:checked')]
+        .map(input => Number(input.value));
+}
+
+function primeiroCheckbox() {
+    return listaOpcoes.querySelector('input[type="checkbox"]');
+}
+
+function mostrarErroEditor(mensagem) {
+    erroEditar.textContent = mensagem;
+    erroEditar.hidden = false;
+}
+
+function esconderErroEditor() {
+    erroEditar.hidden = true;
+}
+
+function avisarSucesso(texto) {
+
+    toastEsportes.textContent = texto;
+
+    clearTimeout(timerAviso);
+    timerAviso = setTimeout(() => { toastEsportes.textContent = ""; }, 5000);
+}
+
+// "3 de 8 selecionados" + aviso do que acontece com o que foi desmarcado
+function atualizarResumo() {
+
+    const marcados = idsSelecionados();
+
+    contadorEsportes.textContent =
+        marcados.length + " de " + catalogo.length +
+        (marcados.length === 1 ? " selecionado" : " selecionados");
+
+    const removidos = esportesDoAluno
+        .filter(esporte => !marcados.includes(esporte.id))
+        .map(esporte => esporte.nome);
+
+    if (removidos.length === 0) {
+        avisoRemocao.hidden = true;
+        return;
+    }
+
+    avisoRemocao.textContent =
+        "Ao remover " + juntar(removidos) + ", suas inscrições nos próximos treinos " +
+        (removidos.length === 1 ? "dessa modalidade" : "dessas modalidades") +
+        " serão canceladas.";
+
+    avisoRemocao.hidden = false;
+}
+
+function criarOpcao(modalidade, marcada) {
+
+    const rotulo = criar("label", "esporte-opcao");
+
+    const input = criar("input", "esporte-opcao-input");
+    input.type = "checkbox";
+    input.value = String(modalidade.id);
+    input.checked = marcada;
+
+    const caixa = criar("span", "esporte-opcao-caixa");
+
+    const icone = criar("span", "esporte-opcao-icone", iconeDoEsporte(modalidade.slug));
+    icone.setAttribute("aria-hidden", "true");
+
+    const nome = criar("span", "esporte-opcao-nome", modalidade.nome);
+
+    const marca = criar("span", "esporte-opcao-marca");
+    marca.setAttribute("aria-hidden", "true");
+    marca.innerHTML = SVG_MARCA;   // texto fixo do código, não vem de fora
+
+    caixa.append(icone, nome, marca);
+    rotulo.append(input, caixa);
+
+    return rotulo;
+}
+
+function mostrarOpcoesCarregando() {
+
+    const textoCarregando = criar("p", "sr-only", "Carregando modalidades...");
+    textoCarregando.setAttribute("role", "status");
+
+    const esqueletos = [];
+
+    for (let i = 0; i < 6; i++) {
+        esqueletos.push(criar("div", "sk esporte-opcao-skeleton"));
+    }
+
+    listaOpcoes.replaceChildren(textoCarregando, ...esqueletos);
+}
+
+function mostrarErroDasOpcoes() {
+
+    const botao = criar("button", "btn-primary", "Tentar novamente");
+    botao.type = "button";
+    botao.addEventListener("click", prepararOpcoes);
+
+    const caixa = criar("div", "esportes-opcoes-erro");
+
+    caixa.append(
+        criar("p", "", "Não foi possível carregar as modalidades. Verifique sua conexão e tente de novo."),
+        botao
+    );
+
+    listaOpcoes.replaceChildren(caixa);
+}
+
+// Busca as modalidades (se ainda não tem) e desenha as opções com as do aluno marcadas
+async function prepararOpcoes() {
+
+    const abertura = aberturaAtual;
+
+    esconderErroEditor();
+    avisoRemocao.hidden = true;
+    contadorEsportes.textContent = "";
+    botaoSalvarEsportes.disabled = true;
+
+    try {
+
+        if (catalogo === null) {
+
+            mostrarOpcoesCarregando();
+
+            const lista = await buscarModalidades();
+
+            if (abertura !== aberturaAtual || lista === null) return;
+
+            if (!Array.isArray(lista) || lista.length === 0) {
+                throw new Error("Lista de modalidades fora do formato esperado.");
+            }
+
+            catalogo = lista;
+        }
+
+        const idsDoAluno = esportesDoAluno.map(esporte => esporte.id);
+
+        listaOpcoes.replaceChildren(
+            ...catalogo.map(modalidade => criarOpcao(modalidade, idsDoAluno.includes(modalidade.id)))
+        );
+
+        atualizarResumo();
+        botaoSalvarEsportes.disabled = false;
+
+        // Se o foco ainda está no botão de fechar, leva para a primeira opção
+        if (document.activeElement === botaoFecharEsportes) {
+            primeiroCheckbox().focus();
+        }
+
+    } catch (erro) {
+
+        if (abertura !== aberturaAtual) return;
+
+        console.error("Erro ao carregar modalidades:", erro);
+        mostrarErroDasOpcoes();
+    }
+}
+
+function abrirEditorEsportes() {
+
+    botaoOrigem = document.activeElement;
+    aberturaAtual++;
+
+    modalEditar.hidden = false;
+    modalEditar.classList.remove("aberto");
+    void modalEditar.offsetWidth;   // reinicia a animação
+    modalEditar.classList.add("aberto");
+
+    document.body.classList.add("modal-aberto");
+
+    // A página fica "congelada" por trás: sem Tab nem clique nela
+    document.querySelector("header").inert = true;
+    document.querySelector("main").inert = true;
+
+    botaoFecharEsportes.focus();
+
+    prepararOpcoes();
+}
+
+function fecharEditorEsportes() {
+
+    if (modalEditar.hidden || salvando) return;
+
+    aberturaAtual++;
+
+    modalEditar.hidden = true;
+    modalEditar.classList.remove("aberto");
+
+    document.body.classList.remove("modal-aberto");
+
+    document.querySelector("header").inert = false;
+    document.querySelector("main").inert = false;
+
+    // Quem abriu pode ter saído da tela (ex.: botão do estado vazio)
+    const destino = botaoOrigem && document.contains(botaoOrigem) ? botaoOrigem : botaoEditar;
+
+    destino.focus();
+}
+
+botaoEditar.addEventListener("click", abrirEditorEsportes);
+botaoFecharEsportes.addEventListener("click", fecharEditorEsportes);
+botaoCancelarEsportes.addEventListener("click", fecharEditorEsportes);
+
+// Marcar / desmarcar. O último esporte marcado não deixa desmarcar.
+listaOpcoes.addEventListener("change", function (event) {
+
+    const input = event.target;
+
+    if (!input.matches('input[type="checkbox"]')) return;
+
+    if (idsSelecionados().length === 0) {
+        input.checked = true;
+        mostrarErroEditor(MSG_MINIMO_TROCA);
+        return;
+    }
+
+    esconderErroEditor();
+    atualizarResumo();
+});
+
+formEditar.addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    if (salvando || catalogo === null) return;
+
+    const ids = idsSelecionados();
+
+    if (ids.length === 0) {
+        mostrarErroEditor(MSG_ZERO_AO_SALVAR);
+        primeiroCheckbox().focus();
+        return;
+    }
+
+    const atuais = esportesDoAluno.map(esporte => esporte.id);
+    const semMudanca = ids.length === atuais.length && ids.every(id => atuais.includes(id));
+
+    if (semMudanca) {
+        fecharEditorEsportes();
+        return;
+    }
+
+    esconderErroEditor();
+
+    salvando = true;
+    grupoOpcoes.disabled = true;
+    botaoSalvarEsportes.disabled = true;
+    botaoCancelarEsportes.disabled = true;
+    botaoFecharEsportes.disabled = true;
+    botaoSalvarEsportes.textContent = "Salvando...";
+
+    let salvou = false;
+
+    try {
+
+        const lista = await salvarEsportes(ids);
+
+        if (lista === null) return;   // sessão expirada: já redirecionou
+
+        salvou = true;
+
+        if (Array.isArray(lista)) {
+            esportesDoAluno = lista;
+            exibirEsportes(lista);       // a tela muda na hora
+        } else {
+            carregarEsportes();          // resposta estranha: busca de novo no servidor
+        }
+
+    } catch (erro) {
+
+        console.error("Erro ao salvar esportes:", erro);
+
+        mostrarErroEditor(erro.amigavel || "Não foi possível salvar. Tente novamente.");
+
+    } finally {
+
+        salvando = false;
+        grupoOpcoes.disabled = false;
+        botaoSalvarEsportes.disabled = false;
+        botaoCancelarEsportes.disabled = false;
+        botaoFecharEsportes.disabled = false;
+        botaoSalvarEsportes.textContent = "Salvar Alterações";
+    }
+
+    if (salvou) {
+        fecharEditorEsportes();
+        avisarSucesso("Esportes atualizados.");
+    }
+});
+
+// Fechar clicando fora, mas só se o clique também COMEÇOU fora da caixa
+let cliqueComecouNoFundo = false;
+
+modalEditar.addEventListener("mousedown", function (event) {
+    cliqueComecouNoFundo = event.target === modalEditar;
+});
+
+modalEditar.addEventListener("click", function (event) {
+    if (event.target === modalEditar && cliqueComecouNoFundo) {
+        fecharEditorEsportes();
+    }
+});
+
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !modalEditar.hidden) {
+        fecharEditorEsportes();
+    }
+});
+
 
 carregarEsportes();
