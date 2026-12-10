@@ -1,6 +1,11 @@
 
 let tipoUsuario = "aluno";
 
+document.getElementById("loginForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+    login();
+});
+
 function selecionarTipo(tipo) {
     tipoUsuario = tipo;
 
