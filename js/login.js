@@ -60,3 +60,12 @@ async function login() {
         mensagem.textContent = "Não foi possível conectar ao servidor.";
     }
 }
+// Permitir entrar pressionando Enter
+["usuario", "senha"].forEach(id => {
+    document.getElementById(id).addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            login();
+        }
+    });
+});

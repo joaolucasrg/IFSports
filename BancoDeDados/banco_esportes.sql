@@ -131,15 +131,6 @@ BEGIN
       SET MESSAGE_TEXT = 'Preencha modalidade, data e horário.';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM professor_modalidade
-    WHERE matricula_professor = p_matricula_professor
-      AND id_modalidade = p_id_modalidade
-  ) THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Você não leciona esta modalidade.';
-  END IF;
-
   IF EXISTS (
     SELECT 1 FROM treino
     WHERE id_modalidade = p_id_modalidade
@@ -165,13 +156,12 @@ CREATE PROCEDURE sp_excluir_treino (
 )
 BEGIN
   DELETE FROM treino
-  WHERE id_treino = p_id_treino
-    AND matricula_professor = p_matricula_professor;
+WHERE id_treino = p_id_treino;
 
-  IF ROW_COUNT() = 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Treino não encontrado para este professor.';
-  END IF;
+IF ROW_COUNT() = 0 THEN
+  SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Treino não encontrado.';
+END IF;
 END$$
 
 -- Marcar ou desmarcar presença (o fluxo não mostra essa tela; use com vw_chamada_treino)
@@ -188,12 +178,11 @@ BEGIN
     FROM treino t
     JOIN aluno_modalidade am ON am.id_modalidade = t.id_modalidade
     WHERE t.id_treino = p_id_treino
-      AND t.matricula_professor = p_matricula_professor
       AND am.matricula_aluno = p_matricula_aluno
-  ) THEN
+) THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Treino não é deste professor, ou o aluno não pratica a modalidade.';
-  END IF;
+      SET MESSAGE_TEXT = 'Treino não encontrado ou aluno não pratica esta modalidade.';
+END IF;
 
   IF p_presente THEN
     INSERT INTO presenca (id_treino, matricula_aluno)
@@ -218,14 +207,7 @@ CREATE PROCEDURE sp_adicionar_horario (
   IN p_local_treino        VARCHAR(100)
 )
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM professor_modalidade
-    WHERE matricula_professor = p_matricula_professor
-      AND id_modalidade = p_id_modalidade
-  ) THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Você não leciona esta modalidade.';
-  END IF;
+  
 
   IF p_hora_fim IS NOT NULL AND p_hora_fim <= p_hora_inicio THEN
     SIGNAL SQLSTATE '45000'
@@ -250,14 +232,12 @@ CREATE PROCEDURE sp_editar_horario (
 BEGIN
   IF NOT EXISTS (
     SELECT 1
-    FROM horario_fixo h
-    JOIN professor_modalidade pm ON pm.id_modalidade = h.id_modalidade
-    WHERE h.id_horario = p_id_horario
-      AND pm.matricula_professor = p_matricula_professor
-  ) THEN
+    FROM horario_fixo
+    WHERE id_horario = p_id_horario
+) THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Horário não encontrado, ou você não leciona esta modalidade.';
-  END IF;
+      SET MESSAGE_TEXT = 'Horário não encontrado.';
+END IF;
 
   IF p_hora_fim IS NOT NULL AND p_hora_fim <= p_hora_inicio THEN
     SIGNAL SQLSTATE '45000'
@@ -282,14 +262,12 @@ CREATE PROCEDURE sp_excluir_horario (
 BEGIN
   IF NOT EXISTS (
     SELECT 1
-    FROM horario_fixo h
-    JOIN professor_modalidade pm ON pm.id_modalidade = h.id_modalidade
-    WHERE h.id_horario = p_id_horario
-      AND pm.matricula_professor = p_matricula_professor
-  ) THEN
+    FROM horario_fixo
+    WHERE id_horario = p_id_horario
+) THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Horário não encontrado, ou você não leciona esta modalidade.';
-  END IF;
+      SET MESSAGE_TEXT = 'Horário não encontrado.';
+END IF;
 
   DELETE FROM horario_fixo WHERE id_horario = p_id_horario;
 END$$

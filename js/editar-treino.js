@@ -199,15 +199,80 @@
     //   return resposta.id;
     //
     // Se der erro, é só lançar Error: a mensagem aparece no modal.
-    async function salvarTreino(chave, id, dados) {
+    // SALVAR HORÁRIO NO MYSQL
+async function salvarTreino(chave, id, dados) {
 
-        const m = modalidades[chave];
-        const idFinal = id === null ? proximoId() : id;
+    const criando = id === null;
 
-        gravarModalidade(chave, comMudanca(linhasDe(m), idFinal, dados));
+    const endpoint = criando
+        ? "/api/treinos/horarios"
+        : `/api/treinos/horarios/${id}`;
 
-        return idFinal;
+    const resposta = await fetch(endpoint, {
+        method: criando ? "POST" : "PUT",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            ...(criando ? { modalidade: chave } : {}),
+            ...dados
+        })
+    });
+
+    const resultado = await resposta.json();
+
+    if (!resposta.ok) {
+        throw new Error(
+            resultado.mensagem || "Não foi possível salvar o horário."
+        );
     }
+
+    const idFinal = criando ? Number(resultado.id) : id;
+
+    if (!Number.isInteger(idFinal) || idFinal <= 0) {
+        throw new Error("O servidor não retornou um ID válido.");
+    }
+
+    return idFinal;
+}
+// EXCLUIR HORÁRIO DO MYSQL
+async function excluirHorario(chave, id) {
+
+    const m = modalidades[chave];
+
+    if (!m) return;
+
+    if (!confirm("Tem certeza que deseja excluir este horário?")) {
+        return;
+    }
+
+    try {
+        const resposta = await fetch(`/api/treinos/horarios/${id}`, {
+            method: "DELETE",
+            credentials: "include"
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(
+                resultado.mensagem || "Erro ao excluir horário."
+            );
+        }
+
+        const linhasAtualizadas = linhasDe(m).filter(
+            linha => Number(linha.id) !== Number(id)
+        );
+
+        agrupar(m, linhasAtualizadas);
+        atualizarModal();
+
+    } catch (erro) {
+        console.error("Erro ao excluir horário:", erro);
+        alert(erro.message || "Não foi possível excluir o horário.");
+    }
+}
 
     // Lê o que foi salvo e aplica por cima dos horários originais.
     // Valor que não passa na validação é ignorado.
@@ -542,7 +607,5 @@
     window.abrirModalEdicaoTreino = abrirModalEdicaoTreino;
     window.abrirModalNovoTreino = abrirModalNovoTreino;
     window.fecharModalEdicaoTreino = fecharModalEdicaoTreino;
-
-    aplicarSalvos();
-
+    window.excluirHorario = excluirHorario;
 })();

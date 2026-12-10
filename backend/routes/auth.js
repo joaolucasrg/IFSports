@@ -47,15 +47,50 @@ router.post('/login', limitarLogin, async (req, res) => {
             });
         }
 
-        // Busca o usuário pela matrícula
-        const [usuarios] = await conexao.execute(
-            `SELECT matricula, nome, senha_hash FROM ${tabela} WHERE matricula = ?`,
-            [usuario]
-        );
+        // Busca o aluno por matrícula, e-mail ou CPF.
+// Para professores, continua aceitando matrícula.
+const identificador = String(usuario).trim();
+
+let consulta;
+let parametros;
+
+if (tipo === 'aluno') {
+    const cpfDigitado = identificador.replace(/\D/g, '');
+
+    consulta = `
+        SELECT matricula, nome, senha_hash
+        FROM login_aluno
+        WHERE matricula = ?
+           OR LOWER(email) = LOWER(?)
+           OR (
+    CHAR_LENGTH(?) = 11
+    AND REPLACE(REPLACE(REPLACE(cpf, '.', ''), '-', ''), ' ', '') = ?
+)
+        LIMIT 1
+    `;
+
+    parametros = [
+        identificador,
+        identificador,
+        cpfDigitado,
+        cpfDigitado
+    ];
+
+} else {
+    consulta = `
+        SELECT matricula, nome, senha_hash
+        FROM login_professor
+        WHERE matricula = ?
+    `;
+
+    parametros = [identificador];
+}
+
+const [usuarios] = await conexao.execute(consulta, parametros);
 
         if (usuarios.length === 0) {
             return res.status(401).json({
-                mensagem: 'Matrícula ou senha incorreta.'
+                mensagem: 'Usuário ou senha incorretos.'
             });
         }
 
@@ -69,7 +104,7 @@ router.post('/login', limitarLogin, async (req, res) => {
 
         if (!senhaCorreta) {
             return res.status(401).json({
-                mensagem: 'Matrícula ou senha incorreta.'
+                mensagem: 'Usuário ou senha incorretos.'
             });
         }
 

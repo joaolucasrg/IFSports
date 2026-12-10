@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alunos - IFSports</title>
+    <link rel="stylesheet" href="css/aluno.css">
+
+    <style>
+        .alunos-page {
+            min-height: 80vh;
+            padding: 55px 5%;
+            background: #f5f8f5;
+        }
+
+        .alunos-container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .alunos-grupo {
+            background: white;
+            padding: 24px;
+            margin-bottom: 25px;
+            border-radius: 18px;
+            border: 1px solid #e5ebe6;
+            box-shadow: 0 8px 25px rgba(0,0,0,.05);
+        }
+
+        .alunos-grupo h3 {
+            color: #176b3b;
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e5ebe6;
+        }
+
+        .aluno-linha {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr 2fr;
+            gap: 15px;
+            padding: 16px;
+            border-bottom: 1px solid #edf0ed;
+            align-items: center;
+        }
+
+        .aluno-linha:last-child {
+            border-bottom: none;
+        }
+
+        .aluno-linha strong {
+            display: block;
+            color: #25362b;
+        }
+
+        .aluno-linha small {
+            display: block;
+            color: #788078;
+            margin-bottom: 4px;
+        }
+
+        .aluno-vazio {
+            color: #777;
+            padding: 20px;
+            text-align: center;
+        }
+
+        @media (max-width: 700px) {
+            .aluno-linha {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .alunos-grupo {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">
+        <a href="tliniprofessor.html"><span>IF</span>Sports</a>
+    </div>
+
+    <nav>
+        <a href="tliniprofessor.html#inicio">Início</a>
+        <a href="tliniprofessor.html#modalidades">Modalidades</a>
+        <a href="tliniprofessor.html#treinos">Treinos</a>
+        <a href="tliniprofessor.html#competicoes">Competições</a>
+    </nav>
+
+    <div class="perfil-container">
+        <button class="perfil-btn" onclick="togglePerfil()">👤</button>
+
+        <div class="perfil-menu" id="perfilMenu">
+            <h3>Olá, <span id="nomeProf">Professor</span>!</h3>
+            <p>Gerencie sua conta</p>
+
+            <a href="tliniprofessor.html">🏠 Painel do professor</a>
+
+            <button onclick="encerrarSessao()">🚪 Sair</button>
+        </div>
+    </div>
+</header>
+
+<main class="alunos-page">
+    <div class="alunos-container">
+
+        <div class="section-title">
+            <span>GERENCIAMENTO</span>
+            <h2>Alunos cadastrados</h2>
+            <p>Consulte os alunos organizados por modalidade esportiva.</p>
+        </div>
+
+        <div id="listaAlunos">
+            <p class="aluno-vazio">Carregando alunos...</p>
+        </div>
+
+    </div>
+</main>
+
+<script src="js/autenticacao.js"></script>
+<script src="js/alunos-professor.js"></script>
+
+<script>
+    function togglePerfil() {
+        document.getElementById("perfilMenu").classList.toggle("aberto");
+    }
+
+    document.addEventListener("click", function(event) {
+        const perfil = document.querySelector(".perfil-container");
+        const menu = document.getElementById("perfilMenu");
+
+        if (perfil && !perfil.contains(event.target)) {
+            menu.classList.remove("aberto");
+        }
+    });
+
+    verificarAcesso("professor").then(usuario => {
+        const nome = document.getElementById("nomeProf");
+
+        if (usuario && nome) {
+            nome.textContent = primeiroNome(usuario.nome) || "Professor";
+        }
+    });
+</script>
+
+</body>
+</html>

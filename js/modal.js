@@ -3,45 +3,158 @@
 // inicio, fim (null = sem horário de término) e, opcionalmente, local próprio.
 // Quando a linha não tem "local", vale o local da modalidade.
 const modalidades = {
-            futebol:   { nome: "Futebol Society", icone: "⚽",    horarios: [] },
-            natacao:   { nome: "Natação",         icone: "🏊‍♂️", horarios: [] },
-            atletismo: { nome: "Atletismo",       icone: "🏃‍♂️", horarios: [] },
-            basquete:  { nome: "Basquete",        icone: "🏀",    local: "Ginásio IFCN", 
-                grupos: [
-                    { titulo: "Manhã", horarios: [
-                        { id: 1, dia: "Sexta-feira", inicio: "07:00", fim: "08:30" }
-                    ] },
-                    { titulo: "Tarde", horarios: [
-                        { id: 2, dia: "Quarta-feira", inicio: "13:00", fim: "14:30" },
-                        { id: 3, dia: "Quinta-feira", inicio: "13:00", fim: "14:30" },
-                    ] }
-                ] },
-            futsal:    { nome: "Futsal",          icone: "⚽",    local: "Ginásio IFCN",
-                grupos: [
-                    { titulo: "Masculino", horarios: [
-                        { id: 4, dia: "Quinta-feira", inicio: "20:00", fim: "21:45" },
-                        { id: 5, dia: "Sexta-feira", inicio: "20:00", fim: "21:45" }
-                    ] },
-                    { titulo: "Feminino", horarios: [
-                        { id: 6, dia: "Segunda-feira", inicio: "12:00", fim: null },
-                        { id: 7, dia: "Quarta-feira", inicio: "12:00", fim: null }
-                    ] }
-                ], horarios: [] },
-            handebol:  { nome: "Handebol",        icone: "🤾", local: "Ginásio IFCN",
-                grupos: [
-                    { titulo: "Noite", horarios: [
-                        { id: 8, dia: "Quarta-feira", inicio: "18:00", fim: "20:00" },
-                        { id: 9, dia: "Quinta-feira", inicio: "18:00", fim: "20:00" },
-                        { id: 10, dia: "Sexta-feira", inicio: "18:00", fim: "20:00" }
-                    ]}
-                ] },
-            volei:     { nome: "Vôlei",           icone: "🏐",    horarios: [] },
-            tenismesa:     { nome: "Tênis de mesa",   icone: "🏓",    horarios: [] }
-        };
+    futebol: {
+        nome: "Futebol Society",
+        icone: "⚽",
+        horarios: []
+    },
+    natacao: {
+        nome: "Natação",
+        icone: "🏊‍♂️",
+        horarios: []
+    },
+    atletismo: {
+        nome: "Atletismo",
+        icone: "🏃‍♂️",
+        horarios: []
+    },
+    basquete: {
+        nome: "Basquete",
+        icone: "🏀",
+        horarios: []
+    },
+    futsal: {
+        nome: "Futsal",
+        icone: "⚽",
+        horarios: []
+    },
+    handebol: {
+        nome: "Handebol",
+        icone: "🤾",
+        horarios: []
+    },
+    volei: {
+        nome: "Vôlei",
+        icone: "🏐",
+        horarios: []
+    },
+    tenismesa: {
+        nome: "Tênis de mesa",
+        icone: "🏓",
+        horarios: []
+    }
+};
  
         const modalEl = document.getElementById("modalHorarios");
         let botaoOrigem = null;
         let chaveAberta = null;
+
+        // CARREGAR HORÁRIOS DO MYSQL
+async function carregarHorariosDoBanco() {
+
+    const ehProfessor = document.getElementById("formEdicaoTreino") !== null;
+
+    const endpoint = ehProfessor
+        ? "/api/treinos/horarios"
+        : "/api/aluno/horarios";
+
+    try {
+        const resposta = await fetch(endpoint, {
+            method: "GET",
+            credentials: "include"
+        });
+
+        const horarios = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(horarios.mensagem || "Erro ao carregar horários.");
+        }
+
+        if (!Array.isArray(horarios)) {
+            throw new Error("Resposta inválida do servidor.");
+        }
+
+        // Limpa os horários antigos
+        Object.values(modalidades).forEach(m => {
+            m.grupos = [];
+            m.horarios = [];
+        });
+
+        const dias = [
+            "Segunda-feira",
+            "Terça-feira",
+            "Quarta-feira",
+            "Quinta-feira",
+            "Sexta-feira",
+            "Sábado",
+            "Domingo"
+        ];
+
+        horarios.forEach(h => {
+
+            // Compatibilidade com o slug do tênis de mesa
+            const chave = h.modalidade === "tenis-de-mesa"
+                ? "tenismesa"
+                : h.modalidade;
+
+            const modalidade = modalidades[chave];
+
+            if (!modalidade) return;
+
+            const nomeGrupo = h.grupo || "";
+
+            let grupo = modalidade.grupos.find(
+                g => g.titulo === nomeGrupo
+            );
+
+            if (!grupo) {
+                grupo = {
+                    titulo: nomeGrupo,
+                    horarios: []
+                };
+
+                modalidade.grupos.push(grupo);
+            }
+
+            grupo.horarios.push({
+                id: Number(h.id),
+                dia: h.dia,
+                inicio: String(h.inicio).slice(0, 5),
+                fim: h.fim ? String(h.fim).slice(0, 5) : null,
+                local: h.local || null
+            });
+        });
+
+        // Organiza os horários por dia e horário
+        Object.values(modalidades).forEach(m => {
+
+            m.grupos.sort((a, b) =>
+                a.titulo.localeCompare(b.titulo, "pt-BR")
+            );
+
+            m.grupos.forEach(g => {
+                g.horarios.sort((a, b) =>
+                    dias.indexOf(a.dia) - dias.indexOf(b.dia) ||
+                    a.inicio.localeCompare(b.inicio)
+                );
+            });
+        });
+
+        atualizarModal();
+
+        console.log("Horários carregados do MySQL!");
+
+    } catch (erro) {
+        console.error("Erro ao carregar horários:", erro);
+    }
+}
+
+// Carrega depois que todos os scripts da página forem executados
+if (document.readyState === "complete") {
+    carregarHorariosDoBanco();
+} else {
+    window.addEventListener("load", carregarHorariosDoBanco, { once: true });
+}
 
         // Mesmo desenho do lápis usado em dadosaluno.html
         const ICONE_LAPIS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
@@ -81,9 +194,14 @@ const modalidades = {
                 '</div>' +
                 `<span class="horario-hora">${hora}</span>` +
                 `<button type="button" class="btn-editar" data-treino="${h.id}" ` +
-                `aria-label="${rotulo}" ` +
-                `onclick="abrirModalEdicaoTreino('${chave}', ${h.id})">${ICONE_LAPIS}</button>` +
-                '</li>';
+`aria-label="${rotulo}" ` +
+`onclick="abrirModalEdicaoTreino('${chave}', ${h.id})">${ICONE_LAPIS}</button>` +
+
+`<button type="button" class="btn-excluir-horario" ` +
+`aria-label="Excluir horário de ${m.nome}" ` +
+`onclick="excluirHorario('${chave}', ${h.id})">🗑️</button>` +
+
+'</li>';
         }
 
         // Desenha o conteúdo do modal (também usado para atualizar depois de editar)

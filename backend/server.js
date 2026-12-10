@@ -78,7 +78,10 @@ const paginas = [
     'dadosaluno',
     'meusesportes',
     'professor',
-    'tliniprofessor'
+    'tliniprofessor',
+    'alunos-professor',
+    'recuperarsenha',
+    'novasenha'
 ];
 
 paginas.forEach(pagina => {

@@ -49,14 +49,13 @@ router.get('/', verificarProfessor, async (req, res) => {
                 ON m.id_modalidade = t.id_modalidade
             LEFT JOIN inscricao_treino i
     ON i.id_treino = t.id_treino
-            WHERE t.matricula_professor = ?
             GROUP BY
                 t.id_treino,
                 m.nome,
                 t.data_treino,
                 t.horario
             ORDER BY t.data_treino, t.horario
-        `, [req.usuario.matricula]);
+        `);
 
         return res.json(treinos);
 
@@ -69,8 +68,205 @@ router.get('/', verificarProfessor, async (req, res) => {
     }
 });
 
+// LISTAR TODOS OS ALUNOS ORGANIZADOS POR MODALIDADE
+router.get('/alunos', verificarProfessor, async (req, res) => {
+    try {
+        const [alunos] = await conexao.execute(`
+            SELECT
+                a.matricula,
+                a.nome,
+                a.email,
+                m.id_modalidade AS idModalidade,
+                COALESCE(m.nome, 'Sem modalidade') AS esporte
+            FROM login_aluno a
+            LEFT JOIN aluno_modalidade am
+                ON am.matricula_aluno = a.matricula
+            LEFT JOIN modalidade m
+                ON m.id_modalidade = am.id_modalidade
+            ORDER BY esporte ASC, a.nome ASC
+        `);
+
+        return res.json(alunos);
+
+    } catch (erro) {
+        console.error('Erro ao listar alunos:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao carregar os alunos.'
+        });
+    }
+});
+
+// CRIAR TREINO
+
+
+// LISTAR HORÁRIOS FIXOS DO PROFESSOR
+router.get('/horarios', verificarProfessor, async (req, res) => {
+    try {
+        const [horarios] = await conexao.execute(`
+            SELECT
+                h.id_horario AS id,
+                h.modalidade_slug AS modalidade,
+                h.esporte,
+                h.grupo,
+                h.dia_semana,
+                CASE h.dia_semana
+                    WHEN 1 THEN 'Segunda-feira'
+                    WHEN 2 THEN 'Terça-feira'
+                    WHEN 3 THEN 'Quarta-feira'
+                    WHEN 4 THEN 'Quinta-feira'
+                    WHEN 5 THEN 'Sexta-feira'
+                    WHEN 6 THEN 'Sábado'
+                    WHEN 7 THEN 'Domingo'
+                END AS dia,
+                h.hora_inicio AS inicio,
+                h.hora_fim AS fim,
+                h.local_treino AS local
+            FROM vw_horarios h
+ORDER BY h.id_modalidade, h.dia_semana, h.hora_inicio
+        `);
+
+        return res.json(horarios);
+
+    } catch (erro) {
+        console.error('Erro ao listar horários fixos:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao carregar os horários fixos.'
+        });
+    }
+});
+
+// ADICIONAR HORÁRIO FIXO
+router.post('/horarios', verificarProfessor, async (req, res) => {
+    let conexaoReservada;
+
+    try {
+        const { modalidade, grupo, dia, inicio, fim, local } = req.body;
+
+        const dias = {
+            'Segunda-feira': 1,
+            'Terça-feira': 2,
+            'Quarta-feira': 3,
+            'Quinta-feira': 4,
+            'Sexta-feira': 5,
+            'Sábado': 6,
+            'Domingo': 7
+        };
+
+        if (!modalidade || !grupo || !dias[dia] || !inicio || !local) {
+            return res.status(400).json({
+                mensagem: 'Preencha todos os campos obrigatórios.'
+            });
+        }
+
+        const [modalidades] = await conexao.execute(`
+    SELECT id_modalidade
+    FROM modalidade
+    WHERE slug = ?
+`, [modalidade]);
+
+if (modalidades.length === 0) {
+    return res.status(400).json({
+        mensagem: 'Modalidade inválida.'
+    });
+}
+
+        conexaoReservada = await conexao.getConnection();
+
+        await conexaoReservada.query(
+            'CALL sp_adicionar_horario(?, ?, ?, ?, ?, ?, ?)',
+            [
+                req.usuario.matricula,
+                modalidades[0].id_modalidade,
+                grupo,
+                dias[dia],
+                inicio,
+                fim || null,
+                local
+            ]
+        );
+
+        const [[novoHorario]] = await conexaoReservada.query(
+            'SELECT LAST_INSERT_ID() AS id'
+        );
+
+        return res.status(201).json({
+            mensagem: 'Horário adicionado com sucesso!',
+            id: novoHorario.id
+        });
+
+    } catch (erro) {
+        console.error('Erro ao adicionar horário:', erro);
+
+        return res.status(400).json({
+            mensagem: erro.sqlMessage || 'Erro ao adicionar horário.'
+        });
+
+    } finally {
+        if (conexaoReservada) {
+            conexaoReservada.release();
+        }
+    }
+});
+
+// EDITAR HORÁRIO FIXO
+router.put('/horarios/:id', verificarProfessor, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const { grupo, dia, inicio, fim, local } = req.body;
+
+        const dias = {
+            'Segunda-feira': 1,
+            'Terça-feira': 2,
+            'Quarta-feira': 3,
+            'Quinta-feira': 4,
+            'Sexta-feira': 5,
+            'Sábado': 6,
+            'Domingo': 7
+        };
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                mensagem: 'ID de horário inválido.'
+            });
+        }
+
+        if (!grupo || !dias[dia] || !inicio || !local) {
+            return res.status(400).json({
+                mensagem: 'Preencha todos os campos obrigatórios.'
+            });
+        }
+
+        await conexao.query(
+            'CALL sp_editar_horario(?, ?, ?, ?, ?, ?, ?)',
+            [
+                id,
+                req.usuario.matricula,
+                grupo,
+                dias[dia],
+                inicio,
+                fim || null,
+                local
+            ]
+        );
+
+        return res.json({
+            mensagem: 'Horário atualizado com sucesso!'
+        });
+
+    } catch (erro) {
+        console.error('Erro ao editar horário:', erro);
+
+        return res.status(400).json({
+            mensagem: erro.sqlMessage || 'Erro ao editar horário.'
+        });
+    }
+});
 // CRIAR TREINO
 router.post('/', verificarProfessor, async (req, res) => {
+    let conexaoReservada;
+
     try {
         const { modalidade, data, horario } = req.body;
 
@@ -80,7 +276,9 @@ router.post('/', verificarProfessor, async (req, res) => {
             });
         }
 
-        const [resultado] = await conexao.query(
+        conexaoReservada = await conexao.getConnection();
+
+        await conexaoReservada.query(
             'CALL sp_criar_treino(?, ?, ?, ?, @id_treino)',
             [
                 req.usuario.matricula,
@@ -90,13 +288,13 @@ router.post('/', verificarProfessor, async (req, res) => {
             ]
         );
 
-        const [id] = await conexao.query(
+        const [resultado] = await conexaoReservada.query(
             'SELECT @id_treino AS id_treino'
         );
 
         return res.status(201).json({
             mensagem: 'Treino criado com sucesso!',
-            id: id[0].id_treino
+            id: resultado[0].id_treino
         });
 
     } catch (erro) {
@@ -105,6 +303,11 @@ router.post('/', verificarProfessor, async (req, res) => {
         return res.status(400).json({
             mensagem: erro.sqlMessage || 'Erro ao criar treino.'
         });
+
+    } finally {
+        if (conexaoReservada) {
+            conexaoReservada.release();
+        }
     }
 });
 
@@ -152,11 +355,10 @@ router.get('/:id/inscritos', verificarProfessor, async (req, res) => {
 
         // Verifica se o treino pertence ao professor
         const [treinos] = await conexao.execute(`
-            SELECT id_treino
-            FROM treino
-            WHERE id_treino = ?
-            AND matricula_professor = ?
-        `, [id, req.usuario.matricula]);
+    SELECT id_treino
+    FROM treino
+    WHERE id_treino = ?
+`, [id]);
 
         if (treinos.length === 0) {
             return res.status(404).json({
@@ -234,6 +436,34 @@ router.post('/:id/presenca', verificarProfessor, async (req, res) => {
 
         return res.status(400).json({
             mensagem: erro.sqlMessage || 'Não foi possível registrar a presença.'
+        });
+    }
+});
+// EXCLUIR HORÁRIO FIXO
+router.delete('/horarios/:id', verificarProfessor, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                mensagem: 'ID de horário inválido.'
+            });
+        }
+
+        await conexao.query(
+            'CALL sp_excluir_horario(?, ?)',
+            [id, req.usuario.matricula]
+        );
+
+        return res.json({
+            mensagem: 'Horário excluído com sucesso!'
+        });
+
+    } catch (erro) {
+        console.error('Erro ao excluir horário:', erro);
+
+        return res.status(400).json({
+            mensagem: erro.sqlMessage || 'Erro ao excluir horário.'
         });
     }
 });
