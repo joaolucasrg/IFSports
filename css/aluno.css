@@ -2045,3 +2045,138 @@ select.campo-input {
         transition: none;
     }
 }
+
+
+/* =========================
+     DATAS DAS COMPETIÇÕES
+   ========================= */
+
+/* Fase sem data divulgada (aluno e professor) */
+.modal-horarios span.data-nao-divulgada {
+    background: #f1f3f1;
+    color: #657069;
+
+    font-style: italic;
+}
+
+/* No professor o modal ganha largura para caber início, término e o aviso */
+.modal.modal-datas {
+    max-width: 680px;
+}
+
+.fase-lista {
+    list-style: none;
+}
+
+.fase-edicao {
+    padding: 16px 20px 20px;
+
+    border-bottom: 1px solid #e3e9e5;
+}
+
+.fase-edicao:last-child {
+    border-bottom: none;
+}
+
+.fase-nome {
+    display: block;
+
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.fase-campos {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+    gap: 12px;
+}
+
+.fase-campos .campo-label {
+    margin-top: 10px;
+}
+
+/* Sem isso o campo de data empurra a grade para fora do modal no celular */
+.fase-campos > div,
+.fase-campos .campo-input {
+    min-width: 0;
+}
+
+/* Checkbox ao lado dos campos de data */
+.fase-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    min-height: 46px;
+    padding: 0 4px;
+
+    color: #17231b;
+
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    cursor: pointer;
+    user-select: none;
+}
+
+.fase-toggle input {
+    width: 18px;
+    height: 18px;
+
+    accent-color: #1d8b4c;
+
+    cursor: pointer;
+}
+
+.fase-toggle input:focus-visible {
+    outline: 2px solid #1d8b4c;
+    outline-offset: 2px;
+}
+
+.fase-edicao.sem-data .fase-toggle {
+    color: #146b39;
+}
+
+.campo-input:disabled {
+    background: #f1f3f1;
+    color: #9aa39d;
+
+    cursor: not-allowed;
+}
+
+/* Realce rápido do card que acabou de ser atualizado */
+.comp-card.atualizado {
+    animation: compDestaque 1.6s ease-out;
+}
+
+@keyframes compDestaque {
+    from { background: #e5f5eb; }
+    to   { background: white; }
+}
+
+@media (max-width: 640px) {
+    .fase-campos {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .fase-campos .campo-input {
+        padding: 12px 8px;
+
+        font-size: 14px;
+    }
+
+    .fase-toggle {
+        grid-column: 1 / -1;
+
+        min-height: 0;
+        padding: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .comp-card.atualizado {
+        animation: none;
+    }
+}

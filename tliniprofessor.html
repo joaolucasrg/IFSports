@@ -456,14 +456,14 @@
                 </h2>
 
                 <p>
-                    Confira as datas das etapas de cada competição.
+                    Edite as datas das etapas de cada competição.
                 </p>
 
             </div>
 
             <div class="comp-grid" id="listaCompeticoes"></div>
 
-        </section> 
+        </section>
 
 
 
@@ -510,7 +510,7 @@
             </a>
 
             <a href="#competicoes">
-                Competicoes
+                Competições
             </a>
 
         </div>
@@ -636,12 +636,40 @@
         </div>
     </div>
 
+    <!-- Liga a edição das datas das competições (o aluno não tem esta linha) -->
+    <script>window.COMPETICOES_EDITAVEL = true;</script>
+
+    <script src="js/autenticacao.js"></script>
     <script src="js/sistema.js"></script>
     <script src="js/pro.js"></script>
     <script src="js/modal.js"></script>
     <script src="js/editar-treino.js"></script>
     <script src="js/competicoes.js"></script>
-    <script src="js/aluno.js"></script>
+
+    <script>
+        // Menu do usuário (bolinha)
+        function togglePerfil() {
+            document.getElementById("perfilMenu").classList.toggle("aberto");
+        }
+
+        document.addEventListener("click", function (event) {
+            const perfil = document.querySelector(".perfil-container");
+            const menu = document.getElementById("perfilMenu");
+
+            if (perfil && menu && !perfil.contains(event.target)) {
+                menu.classList.remove("aberto");
+            }
+        });
+
+        // Só professor entra nesta página; mostra o primeiro nome no menu
+        verificarAcesso("professor").then(function (usuario) {
+            const nome = document.getElementById("nomeProf");
+
+            if (usuario && nome) {
+                nome.textContent = primeiroNome(usuario.nome) || "Professor";
+            }
+        });
+    </script>
 </body>
 
 </html>
