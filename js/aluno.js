@@ -117,58 +117,42 @@ async function carregarTreinos() {
         // Ocorrências dos horários semanais nos próximos 7 dias
         const treinosFixos = gerarProximosHorarios(horariosFixos);
 
-        // Junta tudo e ordena por data e horário
-        treinosAluno = [
-            ...treinosEspecificos,
-            ...treinosFixos
-        ].sort((a, b) =>
-            a.data.localeCompare(b.data) ||
-            a.horario.localeCompare(b.horario)
+        // Agrupa por modalidade e mantém a ordem cronológica dentro de cada grupo.
+        treinosAluno = [...treinosEspecificos, ...treinosFixos].sort((a, b) =>
+            a.data.localeCompare(b.data) || String(a.horario).localeCompare(String(b.horario))
         );
 
-        lista.innerHTML = "";
-
-        if (treinosAluno.length === 0) {
-            lista.innerHTML = "<p>Nenhum treino disponível nos próximos 7 dias.</p>";
-        }
-
-        treinosAluno.forEach(treino => {
-            const data = treino.data.split("-");
-
-            const informacoesExtras = treino.tipo === "fixo"
-                ? `
-                    ${treino.grupo ? `<p>👥 ${treino.grupo}</p>` : ""}
-                    ${treino.local ? `<p>📍 ${treino.local}</p>` : ""}
-                `
-                : `
-                    <p>🏆 ${treino.nome_professor || "Professor"}</p>
-                `;
-
-            const acao = `
-    <div class="available">
-        ${treino.tipo === "fixo" ? "Horário semanal" : "Treino programado"}
-    </div>
-`;
-
-            lista.innerHTML += `
-                <div class="training">
-
-                    <div class="date">
-                        <strong>${data[2]}</strong>
-                        <span>${data[1]}</span>
-                    </div>
-
-                    <div class="training-info">
-                        <h3>${treino.esporte}</h3>
-                        <p>🕒 ${treino.horario}</p>
-                        ${informacoesExtras}
-                    </div>
-
-                    ${acao}
-
-                </div>
-            `;
+        const diasSemana = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+        const escapar = valor => String(valor ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+        const grupos = new Map();
+        treinosAluno.forEach(t => {
+            const nome = t.esporte || "Outros";
+            if (!grupos.has(nome)) grupos.set(nome, []);
+            grupos.get(nome).push(t);
         });
+
+        lista.innerHTML = grupos.size ? [...grupos].sort(([a], [b]) => a.localeCompare(b, "pt-BR")).map(([modalidade, treinos]) => `
+            <section class="treinos-modalidade">
+                <h3 class="treinos-modalidade-titulo">${escapar(modalidade)}</h3>
+                <div class="treinos-modalidade-lista">
+                    ${treinos.map(treino => {
+                        const [ano, mes, dia] = treino.data.split("-").map(Number);
+                        const dataLocal = new Date(ano, mes - 1, dia);
+                        const cancelado = Number(treino.cancelado) === 1 || treino.cancelado === true;
+                        const extras = treino.tipo === "fixo"
+                            ? `${treino.grupo ? `<p>👥 ${escapar(treino.grupo)}</p>` : ""}${treino.local ? `<p>📍 ${escapar(treino.local)}</p>` : ""}`
+                            : `<p>🏆 ${escapar(treino.nome_professor || "Professor")}</p>`;
+                        return `<article class="training ${cancelado ? "training-cancelado" : ""}">
+                            <div class="date"><strong>${String(dia).padStart(2,"0")}</strong><span>${String(mes).padStart(2,"0")}</span></div>
+                            <div class="training-info">
+                                <span class="training-dia">${diasSemana[dataLocal.getDay()]}</span>
+                                ${cancelado ? `<p class="mensagem-cancelado">Treino cancelado pelo professor</p>` : `<p>🕒 ${escapar(treino.horario)}</p>${extras}${treino.comentario ? `<p class="comentario-treino">💬 ${escapar(treino.comentario)}</p>` : ""}`}
+                            </div>
+                            ${!cancelado ? `<span class="available">${treino.tipo === "fixo" ? "Horário semanal" : "Treino programado"}</span>` : ""}
+                        </article>`;
+                    }).join("")}
+                </div>
+            </section>`).join("") : "<p>Nenhum treino disponível nos próximos 7 dias.</p>";
 
         atualizarNumeros();
         carregarMeusTreinos();
@@ -215,14 +199,15 @@ function carregarMeusTreinos() {
     const meusTreinos = treinosAluno.filter(treino => treino.inscrito);
 
     meusTreinos.forEach(treino => {
+        const [ano, mes, dia] = treino.data.split("-").map(Number);
+        const dataLocal = new Date(ano, mes - 1, dia);
+        const cancelado = Number(treino.cancelado) === 1 || treino.cancelado === true;
         area.innerHTML += `
-            <div class="treino-card">
+            <div class="treino-card ${cancelado ? "training-cancelado" : ""}">
                 <h4>${treino.esporte}</h4>
-
                 <div class="info-treino">
-                    📅 ${treino.data}
-                    <br>
-                    🕒 ${treino.horario}
+                    📅 ${String(dia).padStart(2,"0")}/${String(mes).padStart(2,"0")} · ${["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"][dataLocal.getDay()]}
+                    ${cancelado ? `<p class="mensagem-cancelado">Treino cancelado pelo professor</p>` : `<br>🕒 ${treino.horario}`}
                 </div>
             </div>
         `;

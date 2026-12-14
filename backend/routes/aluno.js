@@ -122,6 +122,8 @@ router.get('/treinos', verificarAluno, async (req, res) => {
                 TIME_FORMAT(horario, '%H:%i') AS horario,
                 nome_professor,
                 presente,
+                cancelado,
+                comentario,
                 EXISTS (
                     SELECT 1
                     FROM inscricao_treino i

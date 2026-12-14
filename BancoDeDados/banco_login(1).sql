@@ -68,6 +68,8 @@ CREATE TABLE treino (
     matricula_professor VARCHAR(20) NOT NULL,
     data_treino DATE NOT NULL,
     horario TIME NOT NULL,
+    cancelado TINYINT(1) NOT NULL DEFAULT 0,
+    comentario VARCHAR(500) NULL,
     criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_treino_data (data_treino, horario),
     FOREIGN KEY (matricula_professor, id_modalidade)

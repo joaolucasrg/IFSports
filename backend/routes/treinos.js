@@ -43,6 +43,8 @@ router.get('/', verificarProfessor, async (req, res) => {
                 m.nome AS esporte,
                 DATE_FORMAT(t.data_treino, '%Y-%m-%d') AS data,
                 TIME_FORMAT(t.horario, '%H:%i') AS horario,
+                t.cancelado,
+                t.comentario,
                 COUNT(DISTINCT i.matricula_aluno) AS inscritos
             FROM treino t
             INNER JOIN modalidade m
@@ -53,7 +55,9 @@ router.get('/', verificarProfessor, async (req, res) => {
                 t.id_treino,
                 m.nome,
                 t.data_treino,
-                t.horario
+                t.horario,
+                t.cancelado,
+                t.comentario
             ORDER BY t.data_treino, t.horario
         `);
 
@@ -311,6 +315,34 @@ router.post('/', verificarProfessor, async (req, res) => {
     }
 });
 
+// EDITAR UM TREINO COM DATA ESPECÍFICA
+router.put('/:id', verificarProfessor, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const { data, horario, comentario } = req.body;
+        if (!Number.isInteger(id) || id <= 0 || !data || !/^([01]\d|2[0-3]):[0-5]\d$/.test(horario || "")) {
+            return res.status(400).json({ mensagem: 'Informe uma data e um horário válidos.' });
+        }
+        const [existente] = await conexao.execute(
+            'SELECT id_treino, cancelado FROM treino WHERE id_treino = ? AND matricula_professor = ?',
+            [id, req.usuario.matricula]
+        );
+        if (!existente.length) return res.status(404).json({ mensagem: 'Treino não encontrado.' });
+        if (Number(existente[0].cancelado) === 1) {
+            return res.status(400).json({ mensagem: 'Treinos cancelados não podem ser editados.' });
+        }
+        await conexao.execute(
+            `UPDATE treino SET data_treino = ?, horario = ?, comentario = ?
+             WHERE id_treino = ? AND matricula_professor = ?`,
+            [data, horario, String(comentario || '').trim() || null, id, req.usuario.matricula]
+        );
+        return res.json({ mensagem: 'Treino atualizado com sucesso!' });
+    } catch (erro) {
+        console.error('Erro ao editar treino:', erro);
+        return res.status(500).json({ mensagem: 'Não foi possível editar o treino.' });
+    }
+});
+
 // EXCLUIR TREINO
 router.delete('/:id', verificarProfessor, async (req, res) => {
     try {
@@ -322,14 +354,17 @@ router.delete('/:id', verificarProfessor, async (req, res) => {
             });
         }
 
-        await conexao.query(
-            'CALL sp_excluir_treino(?, ?)',
+        const [resultado] = await conexao.execute(
+            `UPDATE treino SET cancelado = 1
+             WHERE id_treino = ? AND matricula_professor = ?`,
             [id, req.usuario.matricula]
         );
 
-        return res.json({
-            mensagem: 'Treino excluído com sucesso!'
-        });
+        if (!resultado.affectedRows) {
+            return res.status(404).json({ mensagem: 'Treino não encontrado.' });
+        }
+
+        return res.json({ mensagem: 'Treino cancelado com sucesso!' });
 
     } catch (erro) {
         console.error('Erro ao excluir treino:', erro);

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Atletas - IFSports</title>
+
+    <link rel="stylesheet" href="css/aluno.css">
+
+</head>
+
+
+<body>
+
+    <!-- =========================
+         CABEÇALHO (igual ao das outras páginas do professor)
+    ========================= -->
+
+    <header>
+
+        <div class="logo">
+            <a href="tliniprofessor.html"><span>IF</span>Sports</a>
+        </div>
+
+
+        <nav>
+
+            <a href="tliniprofessor.html#inicio">Início</a>
+            <a href="tliniprofessor.html#modalidades">Modalidades</a>
+            <a href="tliniprofessor.html#treinos">Treinos</a>
+            <a href="tliniprofessor.html#competicoes">Competições</a>
+
+        </nav>
+
+
+        <div class="perfil-container">
+
+            <button class="perfil-btn" type="button"
+                    aria-label="Menu do usuário" aria-haspopup="true" aria-expanded="false"
+                    onclick="togglePerfil()">
+                👤
+            </button>
+
+            <div class="perfil-menu" id="perfilMenu">
+
+                <h3>Olá, <span id="nomeProf">Professor</span>!</h3>
+
+                <p>Gerencie sua conta</p>
+
+                <a href="tliniprofessor.html">
+                    🏠 Painel do professor
+                </a>
+
+                <a href="alunos-professor.html" aria-current="page">
+                    🏅 Atletas
+                </a>
+
+                <a href="contato-professor.html">
+                    📞 Contato
+                </a>
+
+                <button type="button" onclick="encerrarSessao()">
+                    🚪 Sair
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- =========================
+         ATLETAS: 1) escolher a modalidade  2) ver os inscritos
+    ========================= -->
+
+    <main class="pagina">
+
+        <!-- 1) Escolher a modalidade -->
+        <section id="visaoModalidades" aria-labelledby="tituloModalidades">
+
+            <div class="pagina-cabecalho">
+                <h1 id="tituloModalidades">Selecione a modalidade para ver os atletas inscritos</h1>
+            </div>
+
+            <!-- O JavaScript preenche aqui: esqueleto, cards, vazio ou erro -->
+            <div id="gradeModalidades"></div>
+
+        </section>
+
+
+        <!-- 2) Atletas inscritos na modalidade escolhida -->
+        <section id="visaoAtletas" aria-labelledby="tituloAtletas" hidden>
+
+            <button type="button" class="atletas-voltar" id="voltarModalidades">
+                <span aria-hidden="true">←</span> Voltar às modalidades
+            </button>
+
+            <div class="atletas-detalhe-cabecalho">
+
+                <div class="modalidade-card-icone" id="iconeAtletas" aria-hidden="true"></div>
+
+                <div>
+                    <h1 id="tituloAtletas" tabindex="-1"></h1>
+                    <p id="resumoAtletas"></p>
+                </div>
+
+            </div>
+
+            <!-- O JavaScript preenche aqui: esqueleto, tabela, vazio ou erro -->
+            <div id="areaAtletas"></div>
+
+        </section>
+
+    </main>
+
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================= -->
+
+    <script src="js/autenticacao.js"></script>
+    <script src="js/menu-perfil.js"></script>
+    <script src="js/alunos-professor.js"></script>
+
+</body>
+
+</html>

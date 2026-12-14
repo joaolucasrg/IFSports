@@ -121,49 +121,43 @@ async function carregarAgendaProfessor() {
         // Horários semanais transformados em datas reais
         const treinosFixos = gerarAgendaFixa(horarios, agora, limite);
 
-        // Juntar e ordenar tudo
-        const agenda = [
-            ...treinosEspecificos,
-            ...treinosFixos
-        ].sort((a, b) => a.dataHora - b.dataHora);
-
-        lista.innerHTML = "";
-
-        if (agenda.length === 0) {
-            lista.innerHTML =
-                "<p>Nenhuma atividade programada para os próximos 7 dias.</p>";
-            return;
-        }
-
-        agenda.forEach(treino => {
-            const dataFormatada = treino.dataHora.toLocaleDateString("pt-BR");
-
-            const detalhes = treino.tipo === "fixo"
-    ? `
-        ${treino.grupo ? `<p>👥 ${escaparAgenda(treino.grupo)}</p>` : ""}
-        ${treino.local ? `<p>📍 ${escaparAgenda(treino.local)}</p>` : ""}
-        <span class="available">Horário semanal</span>
-    `
-    : `
-        <span class="available">Treino programado</span>
-    `;
-
-            lista.innerHTML += `
-                <div class="training">
-                    <div class="date">
-                        <strong>${String(treino.dataHora.getDate()).padStart(2, "0")}</strong>
-                        <span>${String(treino.dataHora.getMonth() + 1).padStart(2, "0")}</span>
-                    </div>
-
-                    <div class="training-info">
-                        <h3>${escaparAgenda(treino.esporte)}</h3>
-                        <p>📅 ${dataFormatada}</p>
-                        <p>🕒 ${escaparAgenda(treino.horario)}</p>
-                        ${detalhes}
-                    </div>
-                </div>
-            `;
+        // Agrupar por modalidade; a cronologia é preservada dentro de cada grupo.
+        const agenda = [...treinosEspecificos, ...treinosFixos].sort((a, b) => a.dataHora - b.dataHora);
+        const grupos = new Map();
+        agenda.forEach(t => {
+            const nome = t.esporte || "Outros";
+            if (!grupos.has(nome)) grupos.set(nome, []);
+            grupos.get(nome).push(t);
         });
+
+        lista.innerHTML = grupos.size ? [...grupos].sort(([a], [b]) => a.localeCompare(b, "pt-BR")).map(([modalidade, itens]) => `
+            <section class="treinos-modalidade">
+                <h3 class="treinos-modalidade-titulo">${escaparAgenda(modalidade)}</h3>
+                <div class="treinos-modalidade-lista">
+                    ${itens.map(t => {
+                        const cancelado = Number(t.cancelado) === 1 || t.cancelado === true;
+                        const data = t.dataHora;
+                        const diaSemana = data.toLocaleDateString("pt-BR", { weekday: "long" });
+                        const detalhes = cancelado
+                            ? `<p class="mensagem-cancelado">Treino cancelado pelo professor</p>`
+                            : `${t.tipo === "fixo" ? `${t.grupo ? `<p>👥 ${escaparAgenda(t.grupo)}</p>` : ""}${t.local ? `<p>📍 ${escaparAgenda(t.local)}</p>` : ""}<span class="available">Horário semanal</span>` : `<p>🕒 ${escaparAgenda(t.horario)}</p><span class="available">Treino programado</span>`}${t.comentario ? `<p class="comentario-treino">💬 ${escaparAgenda(t.comentario)}</p>` : ""}`;
+                        if (t.tipo === "avulso") {
+                            window.comentariosAgenda = window.comentariosAgenda || {};
+                            window.comentariosAgenda[Number(t.id)] = t.comentario || "";
+                        }
+                        const acoes = t.tipo === "avulso" && !cancelado ? `
+                            <div class="acoes-treino-card">
+                                <button class="acao-icone editar" type="button" title="Editar treino" aria-label="Editar treino" onclick="editarTreinoAgenda(${Number(t.id)}, '${escaparAgenda(t.data)}', '${escaparAgenda(String(t.horario).slice(0,5))}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                                <button class="acao-icone excluir" type="button" title="Cancelar treino" aria-label="Cancelar treino" onclick="excluirTreino(${Number(t.id)})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-7 0 1 14h4l1-14M10 10v6m4-6v6"/></svg></button>
+                            </div>` : "";
+                        return `<article class="training ${cancelado ? "training-cancelado" : ""}">
+                            <div class="date"><strong>${String(data.getDate()).padStart(2,"0")}</strong><span>${String(data.getMonth()+1).padStart(2,"0")}</span></div>
+                            <div class="training-info"><span class="training-dia">${escaparAgenda(diaSemana)}</span>${detalhes}</div>
+                            ${acoes}
+                        </article>`;
+                    }).join("")}
+                </div>
+            </section>`).join("") : "<p>Nenhuma atividade programada para os próximos 7 dias.</p>";
 
     } catch (erro) {
         console.error("Erro ao carregar agenda do professor:", erro);
@@ -226,6 +220,57 @@ async function excluirTreino(id) {
     } catch (erro) {
         alert(erro.message);
     }
+}
+
+
+// Modal de edição exclusivo do treino com data específica.
+function obterModalEdicaoTreinoAgenda() {
+    let modal = document.getElementById("modalTreinoEspecifico");
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = "modalTreinoEspecifico";
+    modal.className = "modal-treino-overlay";
+    modal.innerHTML = `<form class="modal-treino-card" id="formTreinoEspecifico">
+        <div class="modal-treino-topo"><div><span>GERENCIAR TREINO</span><h3>Editar treino</h3></div><button type="button" class="modal-treino-fechar" onclick="fecharEdicaoTreinoAgenda()" aria-label="Fechar">×</button></div>
+        <label for="edicaoDataTreino">Data</label><input id="edicaoDataTreino" type="date" required>
+        <label for="edicaoHorarioTreino">Horário</label><input id="edicaoHorarioTreino" type="time" required>
+        <label for="edicaoComentarioTreino">Adicionar comentário</label><textarea id="edicaoComentarioTreino" rows="3" maxlength="500" placeholder="Ex.: trazer garrafa de água..."></textarea>
+        <div class="modal-treino-acoes"><button type="button" class="btn-modal-secundario" onclick="fecharEdicaoTreinoAgenda()">Cancelar</button><button type="submit" class="btn-modal-principal">Salvar alterações</button></div>
+    </form>`;
+    document.body.appendChild(modal);
+    modal.addEventListener("click", e => { if (e.target === modal) fecharEdicaoTreinoAgenda(); });
+    modal.querySelector("form").addEventListener("submit", salvarEdicaoTreinoAgenda);
+    return modal;
+}
+let treinoAgendaEmEdicao = null;
+function editarTreinoAgenda(id, data, horario) {
+    treinoAgendaEmEdicao = id;
+    const modal = obterModalEdicaoTreinoAgenda();
+    modal.querySelector("#edicaoDataTreino").value = data;
+    modal.querySelector("#edicaoHorarioTreino").value = horario;
+    modal.querySelector("#edicaoComentarioTreino").value = window.comentariosAgenda?.[id] || "";
+    modal.classList.add("aberto");
+}
+function fecharEdicaoTreinoAgenda() {
+    document.getElementById("modalTreinoEspecifico")?.classList.remove("aberto");
+    treinoAgendaEmEdicao = null;
+}
+async function salvarEdicaoTreinoAgenda(event) {
+    event.preventDefault();
+    const botao = event.currentTarget.querySelector('[type="submit"]');
+    botao.disabled = true;
+    try {
+        const resposta = await fetch(`${API_AGENDA}/${treinoAgendaEmEdicao}`, {
+            method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data: document.getElementById("edicaoDataTreino").value, horario: document.getElementById("edicaoHorarioTreino").value, comentario: document.getElementById("edicaoComentarioTreino").value })
+        });
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.mensagem || "Não foi possível salvar as alterações.");
+        fecharEdicaoTreinoAgenda();
+        alert(dados.mensagem);
+        carregarAgendaProfessor();
+    } catch (erro) { alert(erro.message); }
+    finally { botao.disabled = false; }
 }
 
 // Atualizar a agenda ao abrir a página
