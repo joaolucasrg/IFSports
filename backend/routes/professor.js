@@ -1,8 +1,41 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const conexao = require('../database');
+const crypto = require('crypto');
 
 const router = express.Router();
+
+function descriptografarDocumento(arquivo) {
+    const chaveHex = process.env.DOCUMENTO_ENCRYPTION_KEY;
+
+    if (!chaveHex || !/^[a-fA-F0-9]{64}$/.test(chaveHex)) {
+        throw new Error('Chave de criptografia inválida.');
+    }
+
+    const buffer = Buffer.from(arquivo);
+
+    if (buffer.length < 28) {
+        throw new Error('Documento inválido.');
+    }
+
+    const chave = Buffer.from(chaveHex, 'hex');
+    const iv = buffer.subarray(0, 12);
+    const autenticacao = buffer.subarray(12, 28);
+    const conteudo = buffer.subarray(28);
+
+    const decipher = crypto.createDecipheriv(
+        'aes-256-gcm',
+        chave,
+        iv
+    );
+
+    decipher.setAuthTag(autenticacao);
+
+    return Buffer.concat([
+        decipher.update(conteudo),
+        decipher.final()
+    ]);
+}
 
 // Verificar se o professor está autenticado
 function verificarProfessor(req, res, next) {
@@ -98,19 +131,25 @@ router.get('/modalidades/:id/atletas', verificarProfessor, async (req, res) => {
 
         // A data sai como texto (AAAA-MM-DD) para o fuso horário
         // não "voltar um dia" ao converter
-        const [atletas] = await conexao.execute(`
-            SELECT
-                a.matricula,
-                a.nome,
-                a.cpf,
-                DATE_FORMAT(a.data_de_nascimento, '%Y-%m-%d') AS nascimento,
-                a.email
-            FROM aluno_modalidade am
-            INNER JOIN login_aluno a
-                ON a.matricula = am.matricula_aluno
-            WHERE am.id_modalidade = ?
-            ORDER BY a.nome ASC
-        `, [idModalidade]);
+       const [atletas] = await conexao.execute(`
+    SELECT
+        a.matricula,
+        a.nome,
+        a.cpf,
+        DATE_FORMAT(a.data_de_nascimento, '%Y-%m-%d') AS nascimento,
+        a.email,
+        CASE
+            WHEN a.documento_arquivo IS NOT NULL
+                 AND OCTET_LENGTH(a.documento_arquivo) > 0
+            THEN 1
+            ELSE 0
+        END AS tem_documento
+    FROM aluno_modalidade am
+    INNER JOIN login_aluno a
+        ON a.matricula = am.matricula_aluno
+    WHERE am.id_modalidade = ?
+    ORDER BY a.nome ASC
+`, [idModalidade]);
 
         res.set('Cache-Control', 'no-store');
 
@@ -128,7 +167,68 @@ router.get('/modalidades/:id/atletas', verificarProfessor, async (req, res) => {
     }
 });
 
+// Abrir documento de identificação de um atleta
+router.get('/atletas/:matricula/documento', verificarProfessor, async (req, res) => {
+    try {
+        const matricula = String(req.params.matricula || '').trim();
 
+        if (!matricula || matricula.length > 50) {
+            return res.status(400).json({
+                mensagem: 'Matrícula inválida.'
+            });
+        }
+
+        const [alunos] = await conexao.execute(`
+            SELECT
+                documento_arquivo,
+                documento_nome,
+                documento_tipo
+            FROM login_aluno
+            WHERE matricula = ?
+        `, [matricula]);
+
+        if (!alunos.length || !alunos[0].documento_arquivo) {
+            return res.status(404).json({
+                mensagem: 'Documento não encontrado.'
+            });
+        }
+
+        const aluno = alunos[0];
+        const documento = descriptografarDocumento(
+            aluno.documento_arquivo
+        );
+
+        const tiposPermitidos = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png'
+        ];
+
+        if (!tiposPermitidos.includes(aluno.documento_tipo)) {
+            return res.status(415).json({
+                mensagem: 'Formato de documento inválido.'
+            });
+        }
+
+        res.set({
+            'Content-Type': aluno.documento_tipo,
+            'Content-Disposition':
+                "inline; filename*=UTF-8''" +
+                encodeURIComponent(aluno.documento_nome || 'documento'),
+            'Cache-Control': 'private, no-store',
+            'X-Content-Type-Options': 'nosniff'
+        });
+
+        return res.send(documento);
+
+    } catch (erro) {
+        console.error('Erro ao abrir documento:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao abrir o documento.'
+        });
+    }
+});
 /* =========================
    CONTATO DO PROFESSOR
    O que o professor salva aqui é o que o aluno vê em

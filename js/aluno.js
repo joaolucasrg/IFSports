@@ -72,6 +72,7 @@ function gerarProximosHorarios(horarios) {
             ocorrencias.push({
                 id: `fixo-${h.id}-${formatarData(data)}`,
                 tipo: "fixo",
+                idHorario: Number(h.id),
                 esporte: h.esporte,
                 data: formatarData(data),
                 horario: h.fim
@@ -93,23 +94,27 @@ async function carregarTreinos() {
     lista.innerHTML = "<p>Carregando treinos...</p>";
 
     try {
-        const [respostaTreinos, respostaHorarios] = await Promise.all([
-            fetch("/api/aluno/treinos", {
-                credentials: "include"
-            }),
-            fetch("/api/aluno/horarios", {
-                credentials: "include"
-            })
-        ]);
+        const [respostaTreinos, respostaHorarios, respostaCancelamentos] = await Promise.all([
+    fetch("/api/aluno/treinos", {
+        credentials: "include"
+    }),
+    fetch("/api/aluno/horarios", {
+        credentials: "include"
+    }),
+    fetch("/api/aluno/horarios/cancelamentos", {
+        credentials: "include"
+    })
+]);
 
-        if (!respostaTreinos.ok || !respostaHorarios.ok) {
-            throw new Error("Não foi possível carregar os treinos.");
-        }
+if (!respostaTreinos.ok || !respostaHorarios.ok || !respostaCancelamentos.ok) {
+    throw new Error("Não foi possível carregar os treinos.");
+}
 
-        const [treinosData, horariosFixos] = await Promise.all([
-            respostaTreinos.json(),
-            respostaHorarios.json()
-        ]);
+const [treinosData, horariosFixos, cancelamentos] = await Promise.all([
+    respostaTreinos.json(),
+    respostaHorarios.json(),
+    respostaCancelamentos.json()
+]);
 
         // Treinos com data específica
         const treinosEspecificos = treinosData.map(treino => ({
@@ -118,7 +123,27 @@ async function carregarTreinos() {
         }));
 
         // Ocorrências dos horários semanais nos próximos 7 dias
-        const treinosFixos = gerarProximosHorarios(horariosFixos);
+        const mapaCancelamentos = new Map(
+    cancelamentos.map(c => [
+        `${Number(c.idHorario)}_${c.data}`,
+        c
+    ])
+);
+
+const treinosFixos = gerarProximosHorarios(horariosFixos).map(treino => {
+    const cancelamento = mapaCancelamentos.get(
+        `${treino.idHorario}_${treino.data}`
+    );
+
+    if (!cancelamento) return treino;
+
+    return {
+        ...treino,
+        cancelado: true,
+        nomeProfessorCancelamento: cancelamento.nomeProfessor,
+        motivoCancelamento: cancelamento.motivo
+    };
+});
 
         // Agrupa por modalidade e mantém a ordem cronológica dentro de cada grupo.
         treinosAluno = [...treinosEspecificos, ...treinosFixos].sort((a, b) =>
@@ -149,7 +174,12 @@ async function carregarTreinos() {
                             <div class="date"><strong>${String(dia).padStart(2,"0")}</strong><span>${String(mes).padStart(2,"0")}</span></div>
                             <div class="training-info">
                                 <span class="training-dia">${diasSemana[dataLocal.getDay()]}</span>
-                                ${cancelado ? `<p class="mensagem-cancelado">Treino cancelado pelo professor</p>` : `<p>🕒 ${escapar(treino.horario)}</p>${extras}${treino.comentario ? `<p class="comentario-treino">💬 ${escapar(treino.comentario)}</p>` : ""}`}
+                                ${cancelado
+    ? `<p class="mensagem-cancelado">
+        Treino cancelado pelo professor${treino.nomeProfessorCancelamento ? `: ${escapar(treino.nomeProfessorCancelamento)}` : ""}
+       </p>
+       ${treino.motivoCancelamento ? `<p class="comentario-treino">Motivo: ${escapar(treino.motivoCancelamento)}</p>` : ""}`
+    : `<p>🕒 ${escapar(treino.horario)}</p>${extras}${treino.comentario ? `<p class="comentario-treino">💬 ${escapar(treino.comentario)}</p>` : ""}`}
                             </div>
                             ${!cancelado ? `<span class="available">${treino.tipo === "fixo" ? "Horário semanal" : "Treino programado"}</span>` : ""}
                         </article>`;

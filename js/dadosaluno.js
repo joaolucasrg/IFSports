@@ -427,7 +427,121 @@ async function salvarEdicao() {
     }
 }
 
+
+/* =========================
+   DOCUMENTO DO ALUNO
+   ========================= */
+
+const inputDocumentoAluno = document.getElementById("documentoArquivoAluno");
+const botaoDocumentoAluno = document.getElementById("selecionarDocumentoAluno");
+const statusDocumentoAluno = document.getElementById("statusDocumentoAluno");
+const nomeDocumentoAluno = document.getElementById("nomeDocumentoAluno");
+const abrirDocumentoAluno = document.getElementById("abrirDocumentoAluno");
+const erroDocumentoAluno = document.getElementById("erroDocumentoAluno");
+
+// Consultar documento atual
+async function carregarDocumentoAluno() {
+    try {
+        const resposta = await fetch("/api/aluno/documento", {
+            cache: "no-store"
+        });
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(dados.mensagem || "Erro ao consultar documento.");
+        }
+
+        statusDocumentoAluno.textContent = dados.temDocumento
+            ? "Documento cadastrado"
+            : "Nenhum documento enviado";
+
+        nomeDocumentoAluno.textContent = dados.nome || "";
+
+        abrirDocumentoAluno.hidden = !dados.temDocumento;
+
+    } catch (erro) {
+        console.error("Erro ao carregar documento:", erro);
+        statusDocumentoAluno.textContent = "Erro ao carregar documento.";
+    }
+}
+
+// Abrir seletor de arquivos
+botaoDocumentoAluno.addEventListener("click", () => {
+    inputDocumentoAluno.click();
+});
+
+// Enviar ou substituir documento
+inputDocumentoAluno.addEventListener("change", async () => {
+    const arquivo = inputDocumentoAluno.files[0];
+
+    if (!arquivo) return;
+
+    const tiposPermitidos = [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+    ];
+
+    erroDocumentoAluno.hidden = true;
+
+    if (!tiposPermitidos.includes(arquivo.type)) {
+        erroDocumentoAluno.textContent = "Envie um PDF, JPG ou PNG.";
+        erroDocumentoAluno.hidden = false;
+        inputDocumentoAluno.value = "";
+        return;
+    }
+
+    if (arquivo.size > 5 * 1024 * 1024) {
+        erroDocumentoAluno.textContent = "O arquivo deve ter no máximo 5 MB.";
+        erroDocumentoAluno.hidden = false;
+        inputDocumentoAluno.value = "";
+        return;
+    }
+
+    if (!confirm("Deseja enviar este documento? Ele substituirá o atual, caso exista.")) {
+        inputDocumentoAluno.value = "";
+        return;
+    }
+
+    const formulario = new FormData();
+    formulario.append("documento", arquivo);
+
+    botaoDocumentoAluno.disabled = true;
+    botaoDocumentoAluno.textContent = "Enviando...";
+
+    try {
+        const resposta = await fetch("/api/aluno/documento", {
+            method: "PUT",
+            body: formulario
+        });
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(dados.mensagem || "Erro ao enviar documento.");
+        }
+
+        await carregarDocumentoAluno();
+
+        alert("Documento atualizado com sucesso!");
+
+    } catch (erro) {
+        console.error("Erro ao enviar documento:", erro);
+
+        erroDocumentoAluno.textContent = erro.message;
+        erroDocumentoAluno.hidden = false;
+
+    } finally {
+        botaoDocumentoAluno.disabled = false;
+        botaoDocumentoAluno.textContent = "Enviar / substituir documento";
+        inputDocumentoAluno.value = "";
+    }
+});
+
 /* =========================
    INICIALIZAÇÃO
    ========================= */
+
 carregarDadosAluno();
+carregarDocumentoAluno();

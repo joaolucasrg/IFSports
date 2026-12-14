@@ -2749,7 +2749,8 @@ select.campo-input {
 }
 
 .atletas-tabela-caixa {
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
 
     border: 1px solid #e8ebe8;
     border-radius: 16px;
@@ -2759,12 +2760,14 @@ select.campo-input {
 
 .atletas-tabela {
     width: 100%;
+    table-layout: fixed;
 
     border-collapse: collapse;
 
     font-size: 15px;
 }
 
+    
 .atletas-tabela th {
     padding: 14px 18px;
 
@@ -3205,3 +3208,42 @@ select.campo-input {
 .btn-modal-secundario { border:1px solid #dce5de; background:#fff; color:#45534a; }
 .btn-modal-principal { border:1px solid #1d8b4c; background:#1d8b4c; color:#fff; }
 @media(max-width:600px) { .training { align-items:flex-start; gap:13px; padding:14px; } .date { flex:0 0 48px; width:48px; } .acoes-treino-card { width:100%; justify-content:flex-end; } .modal-treino-card { padding:20px; } }
+
+.documento-info {
+    width: 100%;
+}
+
+.documento-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.btn-documento {
+    display: inline-block;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    background: #1d8b4c;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn-documento:hover {
+    background: #146b39;
+}
+
+#nomeDocumentoAluno {
+    margin-top: 5px;
+    font-size: 13px;
+    color: #737d76;
+    overflow-wrap: anywhere;
+}
+
+#erroDocumentoAluno {
+    margin-top: 10px;
+}

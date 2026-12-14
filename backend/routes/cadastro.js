@@ -2,10 +2,77 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const conexao = require('../database');
+const multer = require('multer');
+const path = require('path');
+const crypto = require('crypto');
 
 const router = express.Router();
 
-router.post('/aluno', async (req, res) => {
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+        fileSize: 5 * 1024 * 1024
+    },
+    fileFilter: (req, file, callback) => {
+        const permitidos = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png'
+        ];
+
+        if (!permitidos.includes(file.mimetype)) {
+            return callback(
+                new Error('Envie um documento PDF, JPG ou PNG.')
+            );
+        }
+
+        callback(null, true);
+    }
+});
+
+function receberDocumento(req, res, next) {
+    upload.single('documento')(req, res, (erro) => {
+        if (!erro) return next();
+
+        const mensagem = erro.code === 'LIMIT_FILE_SIZE'
+            ? 'O documento deve ter no máximo 5 MB.'
+            : erro.message;
+
+        return res.status(400).json({ mensagem });
+    });
+}
+
+function criptografarDocumento(arquivo) {
+    const chaveHex = process.env.DOCUMENTO_ENCRYPTION_KEY;
+
+    if (!chaveHex || !/^[a-fA-F0-9]{64}$/.test(chaveHex)) {
+        throw new Error('Chave de criptografia inválida.');
+    }
+
+    const chave = Buffer.from(chaveHex, 'hex');
+    const iv = crypto.randomBytes(12);
+
+    const cipher = crypto.createCipheriv(
+        'aes-256-gcm',
+        chave,
+        iv
+    );
+
+    const conteudo = Buffer.concat([
+        cipher.update(arquivo),
+        cipher.final()
+    ]);
+
+    const autenticacao = cipher.getAuthTag();
+
+    return Buffer.concat([
+        iv,
+        autenticacao,
+        conteudo
+    ]);
+}
+
+router.post('/aluno', receberDocumento, async (req, res) => {
     try {
         const {
             nome,
@@ -17,14 +84,16 @@ router.post('/aluno', async (req, res) => {
             modalidades
         } = req.body;
 
-        if (!nome || !matricula || !nascimento || !email ||
-            !cpf || !senha || !Array.isArray(modalidades) ||
-            modalidades.length === 0) {
-            return res.status(400).json({
-                mensagem: 'Preencha todos os campos.'
-            });
-        }
+        const modalidadesLista = Array.isArray(modalidades)
+    ? modalidades
+    : modalidades ? [modalidades] : [];
 
+if (!nome || !matricula || !nascimento || !email ||
+    !cpf || !senha || !req.file || modalidadesLista.length === 0) {
+    return res.status(400).json({
+        mensagem: 'Preencha todos os campos e envie o documento.'
+    });
+}
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({
         mensagem: 'E-mail inválido.'
@@ -50,9 +119,9 @@ if (senha.length < 6) {
             'volei', 'natacao', 'atletismo', 'tenis-de-mesa'
         ];
 
-        const modalidadesCorrigidas = modalidades.map(m =>
-            m === 'tenisdemesa' ? 'tenis-de-mesa' : m
-        );
+        const modalidadesCorrigidas = modalidadesLista.map(m =>
+    m === 'tenisdemesa' ? 'tenis-de-mesa' : m
+);
 
         if (!modalidadesCorrigidas.every(m =>
             modalidadesPermitidas.includes(m)
@@ -69,12 +138,30 @@ const conexaoTransacao = await conexao.getConnection();
 try {
     await conexaoTransacao.beginTransaction();
 
-    await conexaoTransacao.execute(
-        `INSERT INTO login_aluno
-        (matricula, nome, email, senha_hash, data_de_nascimento, cpf)
-        VALUES (?, ?, ?, ?, ?, ?)`,
-        [matricula, nome, email, senhaHash, nascimento, cpfLimpo]
-    );
+    const documentoCriptografado = criptografarDocumento(req.file.buffer);
+
+const documentoNome = path.basename(req.file.originalname)
+    .replace(/[\r\n\0]/g, '')
+    .slice(0, 255);
+
+const documentoTipo = req.file.mimetype;
+
+await conexaoTransacao.execute(
+    `INSERT INTO login_aluno
+    (
+        matricula, nome, email, senha_hash,
+        data_de_nascimento, cpf,
+        documento_arquivo, documento_nome,
+        documento_tipo, documento_atualizado_em
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+    [
+        matricula, nome, email, senhaHash,
+        nascimento, cpfLimpo,
+        documentoCriptografado, documentoNome,
+        documentoTipo
+    ]
+);
 
     for (const slug of [...new Set(modalidadesCorrigidas)]) {
         const [modalidade] = await conexaoTransacao.execute(

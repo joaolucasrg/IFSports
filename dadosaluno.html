@@ -125,6 +125,54 @@
                 </div>
             </div>
 
+<div class="dados-item" id="itemDocumentoAluno">
+
+    <div class="dados-icone">🪪</div>
+
+    <div class="dados-info documento-info">
+        <small>Documento de identificação</small>
+
+        <strong class="dados-valor" id="statusDocumentoAluno">
+            Carregando...
+        </strong>
+
+        <p id="nomeDocumentoAluno"></p>
+
+        <div class="documento-acoes">
+
+            <a
+                id="abrirDocumentoAluno"
+                class="btn-documento"
+                href="/api/aluno/documento/arquivo"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden>
+                Visualizar documento
+            </a>
+
+            <button
+                type="button"
+                class="btn-documento"
+                id="selecionarDocumentoAluno">
+                Enviar / substituir documento
+            </button>
+
+            <input
+                type="file"
+                id="documentoArquivoAluno"
+                accept=".pdf,.jpg,.jpeg,.png"
+                hidden
+            >
+
+        </div>
+
+        <p id="erroDocumentoAluno" class="campo-erro" hidden></p>
+
+    </div>
+
+</div>
+
+
         </div>
 
     </section>

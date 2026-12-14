@@ -63,6 +63,7 @@ function gerarAgendaFixa(horarios, agora, limite) {
 
             ocorrencias.push({
                 tipo: "fixo",
+                idHorario: Number(h.id),
                 esporte: h.esporte,
                 data: dataISO,
                 dataHora,
@@ -87,22 +88,20 @@ async function carregarAgendaProfessor() {
     lista.innerHTML = "<p>Carregando próximos treinos...</p>";
 
     try {
-        const [resTreinos, resHorarios] = await Promise.all([
-            fetch(API_AGENDA, {
-                credentials: "include"
-            }),
-            fetch(`${API_AGENDA}/horarios`, {
-                credentials: "include"
-            })
-        ]);
+        const [resTreinos, resHorarios, resCancelamentos] = await Promise.all([
+    fetch(API_AGENDA, { credentials: "include" }),
+    fetch(`${API_AGENDA}/horarios`, { credentials: "include" }),
+    fetch(`${API_AGENDA}/horarios/cancelamentos`, { credentials: "include" })
+]);
 
-        const [treinos, horarios] = await Promise.all([
-            resTreinos.json(),
-            resHorarios.json()
-        ]);
-
-        if (!resTreinos.ok || !resHorarios.ok) {
+const [treinos, horarios, cancelamentos] = await Promise.all([
+    resTreinos.json(),
+    resHorarios.json(),
+    resCancelamentos.json()
+]);
+        if (!resTreinos.ok || !resHorarios.ok || !resCancelamentos.ok) {    
             throw new Error(
+                cancelamentos.mensagem ||
                 treinos.mensagem ||
                 horarios.mensagem ||
                 "Erro ao carregar a agenda."
@@ -122,7 +121,28 @@ async function carregarAgendaProfessor() {
             .filter(t => t.dataHora >= agora && t.dataHora < limite);
 
         // Horários semanais transformados em datas reais
-        const treinosFixos = gerarAgendaFixa(horarios, agora, limite);
+        const mapaCancelamentos = new Map(
+    cancelamentos.map(c => [
+        `${Number(c.idHorario)}_${c.data}`,
+        c
+    ])
+);
+
+const treinosFixos = gerarAgendaFixa(horarios, agora, limite)
+    .map(treino => {
+        const cancelamento = mapaCancelamentos.get(
+            `${treino.idHorario}_${treino.data}`
+        );
+
+        if (!cancelamento) return treino;
+
+        return {
+            ...treino,
+            cancelado: true,
+            nomeProfessorCancelamento: cancelamento.nomeProfessor,
+            motivoCancelamento: cancelamento.motivo
+        };
+    });
 
         // Agrupar por modalidade; a cronologia é preservada dentro de cada grupo.
         const agenda = [...treinosEspecificos, ...treinosFixos].sort((a, b) => a.dataHora - b.dataHora);
@@ -141,9 +161,24 @@ async function carregarAgendaProfessor() {
                         const cancelado = Number(t.cancelado) === 1 || t.cancelado === true;
                         const data = t.dataHora;
                         const diaSemana = data.toLocaleDateString("pt-BR", { weekday: "long" });
-                        const detalhes = cancelado
-                            ? `<p class="mensagem-cancelado">Treino cancelado pelo professor</p>`
-                            : `${t.tipo === "fixo" ? `<p>🕒 ${escaparAgenda(t.horario)}</p>${t.grupo ? `<p>👥 ${escaparAgenda(t.grupo)}</p>` : ""}${t.local ? `<p>📍 ${escaparAgenda(t.local)}</p>` : ""}<span class="available">Horário semanal</span>` : `<p>🕒 ${escaparAgenda(t.horario)}</p><span class="available">Treino programado</span>`}${t.comentario ? `<p class="comentario-treino">💬 ${escaparAgenda(t.comentario)}</p>` : ""}`;
+                        
+const professorCancelamento =
+    t.nomeProfessorCancelamento || t.nome_professor || "Professor";
+
+const detalhes = cancelado
+    ? `
+        <p class="mensagem-cancelado">
+            Treino cancelado pelo professor: ${escaparAgenda(professorCancelamento)}
+        </p>
+        ${t.motivoCancelamento
+            ? `<p class="comentario-treino">Motivo: ${escaparAgenda(t.motivoCancelamento)}</p>`
+            : ""}
+    `
+    : `${t.tipo === "fixo"
+        ? `<p>🕒 ${escaparAgenda(t.horario)}</p>${t.grupo ? `<p>👥 ${escaparAgenda(t.grupo)}</p>` : ""}${t.local ? `<p>📍 ${escaparAgenda(t.local)}</p>` : ""}<span class="available">Horário semanal</span>`
+        : `<p>🕒 ${escaparAgenda(t.horario)}</p><span class="available">Treino programado</span>`}
+        ${t.comentario ? `<p class="comentario-treino">💬 ${escaparAgenda(t.comentario)}</p>` : ""}`;
+
                         if (t.tipo === "avulso") {
                             window.comentariosAgenda = window.comentariosAgenda || {};
                             window.comentariosAgenda[Number(t.id)] = t.comentario || "";
@@ -151,11 +186,26 @@ async function carregarAgendaProfessor() {
                         // Só o professor dono do treino pode editar/cancelar (a API também confere)
                         const podeGerenciar = t.tipo === "avulso" && !cancelado && Number(t.meu) === 1;
                         const rotuloData = `${escaparAgenda(t.esporte)}, ${String(data.getDate()).padStart(2,"0")}/${String(data.getMonth()+1).padStart(2,"0")}`;
-                        const acoes = podeGerenciar ? `
-                            <div class="acoes-treino-card">
-                                <button type="button" class="btn-editar" title="Editar treino" aria-label="Editar treino de ${rotuloData}" onclick="editarTreinoAgenda(${Number(t.id)}, '${escaparAgenda(t.data)}', '${escaparAgenda(String(t.horario).slice(0,5))}')">${ICONE_LAPIS_TREINO}</button>
-                                <button type="button" class="btn-excluir-horario" title="Cancelar treino" aria-label="Cancelar treino de ${rotuloData}" onclick="excluirTreino(${Number(t.id)})">🗑️</button>
-                            </div>` : "";
+                        
+const acoes = podeGerenciar ? `
+    <div class="acoes-treino-card">
+        <button type="button" class="btn-editar" title="Editar treino"
+            onclick="editarTreinoAgenda(${Number(t.id)}, '${escaparAgenda(t.data)}', '${escaparAgenda(String(t.horario).slice(0,5))}')">
+            ${ICONE_LAPIS_TREINO}
+        </button>
+        <button type="button" class="btn-excluir-horario" title="Cancelar treino"
+            onclick="excluirTreino(${Number(t.id)})">🗑️</button>
+    </div>` : t.tipo === "fixo" && !cancelado ? `
+    <div class="acoes-treino-card">
+        <button type="button"
+            class="btn-excluir-horario"
+            title="Cancelar este horário"
+            aria-label="Cancelar treino de ${rotuloData}"
+            onclick="cancelarHorarioFixo(${Number(t.idHorario)}, '${escaparAgenda(t.data)}')">
+            🗑️
+        </button>
+    </div>` : "";
+
                         return `<article class="training ${cancelado ? "training-cancelado" : ""}">
                             <div class="date"><strong>${String(data.getDate()).padStart(2,"0")}</strong><span>${String(data.getMonth()+1).padStart(2,"0")}</span></div>
                             <div class="training-info"><span class="training-dia">${escaparAgenda(diaSemana)}</span>${detalhes}</div>
@@ -218,6 +268,48 @@ async function excluirTreino(id) {
 
         if (!resposta.ok) {
             throw new Error(dados.mensagem || "Erro ao excluir treino.");
+        }
+
+        alert(dados.mensagem);
+        carregarAgendaProfessor();
+
+    } catch (erro) {
+        alert(erro.message);
+    }
+}
+
+async function cancelarHorarioFixo(idHorario, data) {
+    if (!confirm("Deseja cancelar este treino?")) return;
+
+    const motivo = prompt("Informe o motivo do cancelamento (opcional):");
+
+    if (motivo === null) return;
+
+    if (motivo.trim().length > 500) {
+        alert("O motivo deve ter no máximo 500 caracteres.");
+        return;
+    }
+
+    try {
+        const resposta = await fetch(
+            `${API_AGENDA}/horarios/${idHorario}/cancelar`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    data,
+                    motivo: motivo.trim()
+                })
+            }
+        );
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(dados.mensagem || "Erro ao cancelar treino.");
         }
 
         alert(dados.mensagem);

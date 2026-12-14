@@ -290,28 +290,89 @@ function criarCelula(texto, classe, rotulo) {
     return celula;
 }
 
+
+
+async function abrirDocumento(matricula, botao) {
+
+    const janela = window.open("about:blank", "_blank");
+
+    if (!janela) {
+        alert("Permita pop-ups para abrir o documento.");
+        return;
+    }
+
+    janela.opener = null;
+
+    botao.disabled = true;
+    botao.textContent = "Abrindo...";
+
+    try {
+
+        const resposta = await fetch(
+            `/api/professor/atletas/${encodeURIComponent(matricula)}/documento`,
+            {
+                credentials: "include",
+                cache: "no-store"
+            }
+        );
+
+        if (!resposta.ok) {
+            const dados = await resposta.json().catch(() => ({}));
+
+            throw new Error(
+                dados.mensagem || "Não foi possível abrir o documento."
+            );
+        }
+
+        const arquivo = await resposta.blob();
+
+        const url = URL.createObjectURL(arquivo);
+
+        janela.location.href = url;
+
+        setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+
+    } catch (erro) {
+
+        janela.close();
+        alert(erro.message);
+
+    } finally {
+
+        botao.disabled = false;
+        botao.textContent = "Abrir documento";
+    }
+}
+
+
 function criarTabela(modalidade, atletas) {
 
     const tabela = criar("table", "atletas-tabela");
 
-    // Os "role" mantêm a semântica de tabela para leitores de tela
-    // mesmo quando o CSS transforma as linhas em blocos (celular)
     tabela.setAttribute("role", "table");
 
-    const legenda = criar("caption", "sr-only", "Atletas inscritos em " + modalidade.nome);
+    const legenda = criar(
+        "caption",
+        "sr-only",
+        "Atletas inscritos em " + modalidade.nome
+    );
 
     const cabecalho = criar("thead");
     const linhaCabecalho = criar("tr");
 
     linhaCabecalho.setAttribute("role", "row");
 
-    ["Nome completo", "Matrícula", "CPF", "Data de nascimento", "E-mail"].forEach(titulo => {
-
+    [
+        "Nome completo",
+        "Matrícula",
+        "CPF",
+        "Data de nascimento",
+        "E-mail",
+        "Documento"
+    ].forEach(titulo => {
         const th = criar("th", "", titulo);
-
         th.scope = "col";
         th.setAttribute("role", "columnheader");
-
         linhaCabecalho.appendChild(th);
     });
 
@@ -322,15 +383,39 @@ function criarTabela(modalidade, atletas) {
     atletas.forEach(atleta => {
 
         const linha = criar("tr");
-
         linha.setAttribute("role", "row");
+
+        const celulaDocumento = criar("td", "atleta-documento");
+
+        celulaDocumento.dataset.label = "Documento";
+
+        if (Number(atleta.tem_documento) === 1) {
+
+            const botao = criar(
+                "button",
+                "btn-primary",
+                "Abrir documento"
+            );
+
+            botao.type = "button";
+
+            botao.addEventListener("click", () => {
+                abrirDocumento(atleta.matricula, botao);
+            });
+
+            celulaDocumento.appendChild(botao);
+
+        } else {
+            celulaDocumento.textContent = "Não enviado";
+        }
 
         linha.append(
             criarCelula(atleta.nome, "atleta-nome", "Nome completo"),
             criarCelula(atleta.matricula, "atleta-numero", "Matrícula"),
             criarCelula(formatarCpf(atleta.cpf), "atleta-numero", "CPF"),
             criarCelula(formatarData(atleta.nascimento), "atleta-numero", "Data de nascimento"),
-            criarCelula(atleta.email || "—", "atleta-email", "E-mail")
+            criarCelula(atleta.email || "—", "atleta-email", "E-mail"),
+            celulaDocumento
         );
 
         corpo.appendChild(linha);
@@ -344,6 +429,7 @@ function criarTabela(modalidade, atletas) {
 
     return caixa;
 }
+
 
 function mostrarAtletasCarregando() {
 

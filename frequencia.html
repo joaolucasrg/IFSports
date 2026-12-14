@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Frequências - IFSports</title>
+
+    <link rel="stylesheet" href="css/aluno.css">
+    <link rel="stylesheet" href="css/frequencia.css">
+</head>
+
+<body>
+
+    <header>
+
+        <div class="logo">
+            <a href="tliniprofessor.html"><span>IF</span>Sports</a>
+        </div>
+
+        <nav>
+            <a href="tliniprofessor.html#inicio">Início</a>
+            <a href="tliniprofessor.html#modalidades">Modalidades</a>
+            <a href="tliniprofessor.html#treinos">Treinos</a>
+            <a href="tliniprofessor.html#competicoes">Competições</a>
+        </nav>
+
+        <div class="perfil-container">
+
+            <button class="perfil-btn" type="button"
+                aria-label="Menu do usuário"
+                aria-haspopup="true"
+                aria-expanded="false"
+                onclick="togglePerfil()">
+                👤
+            </button>
+
+            <div class="perfil-menu" id="perfilMenu">
+
+                <h3>Olá, <span id="nomeProf">Professor</span>!</h3>
+
+                <p>Gerencie sua conta</p>
+
+                <a href="tliniprofessor.html">
+                    🏠 Painel do professor
+                </a>
+
+                <a href="atletas.html">
+                    🏅 Atletas
+                </a>
+
+                <a href="contato-professor.html">
+                    📞 Contato
+                </a>
+
+                <a href="frequencia.html" aria-current="page">
+                    📊 Frequências
+                </a>
+
+                <button type="button" onclick="encerrarSessao()">
+                    🚪 Sair
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+    <main class="pagina">
+
+        <!-- ESCOLHER MODALIDADE -->
+        <section id="visaoModalidades">
+
+            <div class="pagina-cabecalho">
+                <h1>Controle de frequência</h1>
+
+                <p>
+                    Selecione uma modalidade para consultar
+                    e registrar a frequência dos atletas.
+                </p>
+            </div>
+
+            <div id="gradeModalidades"></div>
+
+        </section>
+
+        <!-- FREQUÊNCIA DA MODALIDADE -->
+        <section id="visaoFrequencia" hidden>
+
+            <button
+                type="button"
+                class="atletas-voltar"
+                id="voltarModalidades">
+                ← Voltar às modalidades
+            </button>
+
+            <div class="atletas-detalhe-cabecalho">
+
+                <div
+                    class="modalidade-card-icone"
+                    id="iconeFrequencia"
+                    aria-hidden="true">
+                </div>
+
+                <div>
+                    <h1 id="tituloFrequencia"></h1>
+                    <p id="resumoFrequencia"></p>
+                </div>
+
+            </div>
+
+            <div class="frequencia-legenda">
+                <span class="presente-legenda">0 - Presente</span>
+                <span class="falta-legenda">1 - Faltou</span>
+            </div>
+
+            <div id="areaFrequencia"></div>
+
+        </section>
+
+    </main>
+
+    <script src="js/autenticacao.js"></script>
+    <script src="js/menu-perfil.js"></script>
+    <script src="js/frequencia.js?v=20261214"></script>
+
+</body>
+</html>

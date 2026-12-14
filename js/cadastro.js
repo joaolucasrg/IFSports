@@ -85,41 +85,68 @@ form.addEventListener("submit", async (e) => {
         return erro("Escolha pelo menos uma modalidade.",
             form.querySelector(".modalidades"));
 
+    
     mensagem.className = "";
-    mensagem.textContent = "Criando sua conta...";
+    mensagem.textContent = "";
+
+    const documento = document.getElementById("documento").files[0];
+    const botao = form.querySelector('button[type="submit"]');
+
+    if (!documento)
+        return erro("Envie seu documento de identificação.");
+
+    const tiposPermitidos = [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+    ];
+
+    if (!tiposPermitidos.includes(documento.type))
+        return erro("Envie um arquivo PDF, JPG ou PNG.");
+
+    if (documento.size > 5 * 1024 * 1024)
+        return erro("O documento deve ter no máximo 5 MB.");
+
+    const formulario = new FormData();
+
+    formulario.append("nome", nome);
+    formulario.append("matricula", matricula);
+    formulario.append("nascimento", nascimento);
+    formulario.append("email", email);
+    formulario.append("cpf", cpf);
+    formulario.append("senha", senha);
+    formulario.append("documento", documento);
+
+    modalidades.forEach(modalidade => {
+        formulario.append("modalidades", modalidade);
+    });
 
     try {
+        botao.disabled = true;
+        botao.innerHTML = '<span class="spinner"></span>';
+
         const resposta = await fetch("/api/cadastro/aluno", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    nome,
-                    matricula,
-                    nascimento,
-                    email,
-                    cpf,
-                    senha,
-                    modalidades
-                })
-            }
-        );
+            method: "POST",
+            body: formulario
+        });
 
         const dados = await resposta.json();
 
         if (!resposta.ok) {
             mensagem.textContent = dados.mensagem;
+            botao.disabled = false;
+            botao.textContent = "Criar conta";
             return;
         }
 
-        mensagem.className = "sucesso";
-        mensagem.textContent = dados.mensagem;
-
         form.reset();
+        window.location.href = "index.html";
 
     } catch (erro) {
         console.error(erro);
         mensagem.textContent = "Não foi possível conectar ao servidor.";
+
+        botao.disabled = false;
+        botao.textContent = "Criar conta";
     }
 });

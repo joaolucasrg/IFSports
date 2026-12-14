@@ -3,8 +3,91 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const conexao = require('../database');
 const bcrypt = require('bcryptjs');
+const multer = require('multer');
+const crypto = require('crypto');
+const path = require('path');
 
 const router = express.Router();
+
+const uploadDocumentoAluno = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, callback) => {
+        const permitidos = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png'
+        ];
+
+        if (!permitidos.includes(file.mimetype)) {
+            return callback(new Error('Formato de documento inválido.'));
+        }
+
+        callback(null, true);
+    }
+});
+
+function receberDocumentoAluno(req, res, next) {
+    uploadDocumentoAluno.single('documento')(req, res, erro => {
+        if (!erro) return next();
+
+        return res.status(400).json({
+            mensagem: erro.code === 'LIMIT_FILE_SIZE'
+                ? 'O documento deve ter no máximo 5 MB.'
+                : erro.message
+        });
+    });
+}
+
+function criptografarDocumentoAluno(arquivo) {
+    const chaveHex = process.env.DOCUMENTO_ENCRYPTION_KEY;
+
+    if (!chaveHex || !/^[a-fA-F0-9]{64}$/.test(chaveHex)) {
+        throw new Error('Chave de criptografia inválida.');
+    }
+
+    const iv = crypto.randomBytes(12);
+
+    const cipher = crypto.createCipheriv(
+        'aes-256-gcm',
+        Buffer.from(chaveHex, 'hex'),
+        iv
+    );
+
+    const conteudo = Buffer.concat([
+        cipher.update(arquivo),
+        cipher.final()
+    ]);
+
+    return Buffer.concat([iv, cipher.getAuthTag(), conteudo]);
+}
+
+function descriptografarDocumentoAluno(arquivo) {
+    const chaveHex = process.env.DOCUMENTO_ENCRYPTION_KEY;
+
+    if (!chaveHex || !/^[a-fA-F0-9]{64}$/.test(chaveHex)) {
+        throw new Error('Chave de criptografia inválida.');
+    }
+
+    const buffer = Buffer.from(arquivo);
+
+    if (buffer.length < 28) {
+        throw new Error('Documento inválido.');
+    }
+
+    const decipher = crypto.createDecipheriv(
+        'aes-256-gcm',
+        Buffer.from(chaveHex, 'hex'),
+        buffer.subarray(0, 12)
+    );
+
+    decipher.setAuthTag(buffer.subarray(12, 28));
+
+    return Buffer.concat([
+        decipher.update(buffer.subarray(28)),
+        decipher.final()
+    ]);
+}
 
 // Verificar se o usuário é um aluno
 router.post('/confirmar-senha', verificarAluno, async (req, res) => {
@@ -80,6 +163,135 @@ function verificarAluno(req, res, next) {
         });
     }
 }
+
+// Consultar informações do documento
+router.get('/documento', verificarAluno, async (req, res) => {
+    try {
+        const [alunos] = await conexao.execute(`
+            SELECT
+                documento_nome,
+                documento_tipo,
+                documento_arquivo IS NOT NULL
+                AND OCTET_LENGTH(documento_arquivo) > 0 AS tem_documento
+            FROM login_aluno
+            WHERE matricula = ?
+        `, [req.usuario.matricula]);
+
+        if (!alunos.length) {
+            return res.status(404).json({
+                mensagem: 'Aluno não encontrado.'
+            });
+        }
+
+        res.set('Cache-Control', 'no-store');
+
+        return res.json({
+            temDocumento: Boolean(alunos[0].tem_documento),
+            nome: alunos[0].documento_nome
+        });
+
+    } catch (erro) {
+        console.error('Erro ao consultar documento:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao consultar documento.'
+        });
+    }
+});
+
+// Visualizar o próprio documento
+router.get('/documento/arquivo', verificarAluno, async (req, res) => {
+    try {
+        const [alunos] = await conexao.execute(`
+            SELECT documento_arquivo, documento_nome, documento_tipo
+            FROM login_aluno
+            WHERE matricula = ?
+        `, [req.usuario.matricula]);
+
+        if (!alunos.length || !alunos[0].documento_arquivo) {
+            return res.status(404).json({
+                mensagem: 'Documento não encontrado.'
+            });
+        }
+
+        const aluno = alunos[0];
+
+        const documento = descriptografarDocumentoAluno(
+            aluno.documento_arquivo
+        );
+
+        if (![
+            'application/pdf',
+            'image/jpeg',
+            'image/png'
+        ].includes(aluno.documento_tipo)) {
+            return res.status(415).json({
+                mensagem: 'Formato inválido.'
+            });
+        }
+
+        res.set({
+            'Content-Type': aluno.documento_tipo,
+            'Content-Disposition': 'inline; filename*=UTF-8\'\'' +
+                encodeURIComponent(aluno.documento_nome || 'documento'),
+            'Cache-Control': 'private, no-store',
+            'X-Content-Type-Options': 'nosniff'
+        });
+
+        return res.send(documento);
+
+    } catch (erro) {
+        console.error('Erro ao visualizar documento:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao abrir documento.'
+        });
+    }
+});
+
+// Substituir o documento atual
+router.put('/documento', verificarAluno, receberDocumentoAluno, async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                mensagem: 'Selecione um documento.'
+            });
+        }
+
+        const documento = criptografarDocumentoAluno(req.file.buffer);
+
+        const nome = path.basename(req.file.originalname)
+            .replace(/[\r\n\0]/g, '')
+            .slice(0, 255);
+
+        await conexao.execute(`
+            UPDATE login_aluno
+            SET
+                documento_arquivo = ?,
+                documento_nome = ?,
+                documento_tipo = ?,
+                documento_atualizado_em = NOW()
+            WHERE matricula = ?
+        `, [
+            documento,
+            nome,
+            req.file.mimetype,
+            req.usuario.matricula
+        ]);
+
+        return res.json({
+            mensagem: 'Documento atualizado com sucesso!',
+            nome
+        });
+
+    } catch (erro) {
+        console.error('Erro ao atualizar documento:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao atualizar documento.'
+        });
+    }
+});
 
 // Buscar os dados do aluno autenticado
 router.get('/dados', verificarAluno, async (req, res) => {
@@ -314,6 +526,39 @@ router.get('/horarios', verificarAluno, async (req, res) => {
         });
     }
 });
+
+
+// LISTAR CANCELAMENTOS DOS PRÓXIMOS 7 DIAS PARA O ALUNO
+router.get('/horarios/cancelamentos', verificarAluno, async (req, res) => {
+    try {
+        const [cancelamentos] = await conexao.execute(`
+            SELECT
+                c.id_horario AS idHorario,
+                DATE_FORMAT(c.data_treino, '%Y-%m-%d') AS data,
+                c.motivo,
+                p.nome AS nomeProfessor
+            FROM cancelamento_horario c
+            INNER JOIN horario_fixo h
+                ON h.id_horario = c.id_horario
+            INNER JOIN login_professor p
+                ON p.matricula = c.matricula_professor
+            WHERE c.data_treino BETWEEN CURDATE()
+                AND DATE_ADD(CURDATE(), INTERVAL 6 DAY)
+        `);
+
+        res.set('Cache-Control', 'no-store');
+
+        return res.json(cancelamentos);
+
+    } catch (erro) {
+        console.error('Erro ao carregar cancelamentos do aluno:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao carregar cancelamentos.'
+        });
+    }
+});
+
 // Listar todas as modalidades do sistema (para o aluno escolher os esportes)
 router.get('/modalidades', verificarAluno, async (req, res) => {
     try {

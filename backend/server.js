@@ -81,6 +81,8 @@ const paginas = [
     'meusesportes',
     'professor',
     'tliniprofessor',
+    'frequencia',
+    'atletas',
     'alunos-professor',
     'contato-professor',
     'fale-com-professor',
