@@ -484,6 +484,12 @@ body{
 
     transition:.2s;
 
+    /* NOVO: base para centralizar o spinner com Flexbox */
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+
 }
 
 
@@ -493,6 +499,72 @@ body{
     background:#146b39;
 
     transform:translateY(-2px);
+
+}
+
+
+
+/* ===== NOVO: ESTADO DE CARREGAMENTO DO BOTÃO ===== */
+
+/* O texto continua ocupando espaço (apenas fica invisível),
+   então o botão NÃO muda de largura nem de altura. */
+.login-button.loading{
+
+    color:transparent;
+
+    opacity:.8;
+
+    cursor:not-allowed;
+
+    pointer-events:none;
+
+}
+
+/* Spinner circular em CSS puro, centralizado dentro do botão */
+.login-button.loading::after{
+
+    content:"";
+
+    position:absolute;
+
+    top:50%;
+    left:50%;
+
+    width:20px;
+    height:20px;
+
+    margin:-10px 0 0 -10px;
+
+    box-sizing:border-box;
+
+    border:2.5px solid rgba(255,255,255,.35);
+
+    border-top-color:#fff;
+
+    border-radius:50%;
+
+    animation:login-spin .7s linear infinite;
+
+}
+
+@keyframes login-spin{
+
+    to{ transform:rotate(360deg); }
+
+}
+
+/* Botão desabilitado: sem efeito de hover */
+.login-button:disabled{
+
+    cursor:not-allowed;
+
+}
+
+.login-button:disabled:hover{
+
+    background:#1d8b4c;
+
+    transform:none;
 
 }
 
@@ -1281,15 +1353,6 @@ body{
 }
 
 
-
-.treino-cancelado{
-    border-color:#f0caca;
-    background:#fffafa;
-}
-
-.treino-cancelado .mensagem-cancelado{
-    color:#b42318;
-}
 
 .info-treino{
 
