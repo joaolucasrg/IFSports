@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Fale com o professor - IFSports</title>
+
+    <link rel="stylesheet" href="css/aluno.css">
+
+</head>
+
+
+<body>
+
+    <!-- =========================
+         CABEÇALHO (igual ao das outras páginas do aluno)
+    ========================= -->
+
+    <header>
+
+        <div class="logo">
+            <a href="aluno.html"><span>IF</span>Sports</a>
+        </div>
+
+
+        <nav>
+
+            <a href="aluno.html#inicio">
+                Início
+            </a>
+
+            <a href="aluno.html#modalidades">
+                Modalidades
+            </a>
+
+            <a href="aluno.html#treinos">
+                Treinos
+            </a>
+
+            <a href="aluno.html#competicoes">
+                Competições
+            </a>
+
+        </nav>
+
+
+        <div class="perfil-container">
+
+            <button class="perfil-btn" type="button"
+                    aria-label="Menu do usuário" aria-haspopup="true" aria-expanded="false"
+                    onclick="togglePerfil()">
+                👤
+            </button>
+
+            <div class="perfil-menu" id="perfilMenu">
+
+                <h3>Olá, <span id="nomeAluno">Aluno</span>!</h3>
+
+                <p>Gerencie sua conta</p>
+
+                <a href="meusesportes.html">
+                    ⚽ Meus esportes
+                </a>
+
+                <a href="dadosaluno.html">
+                    👤 Meus dados
+                </a>
+
+                <a href="fale-com-professor.html" aria-current="page">
+                    💬 Fale com o professor
+                </a>
+
+                <button type="button" onclick="encerrarSessao()">
+                    🚪 Sair
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- =========================
+         FALE COM O PROFESSOR
+    ========================= -->
+
+    <main class="pagina">
+
+        <div class="pagina-cabecalho">
+
+            <h1>Fale com o professor</h1>
+
+            <p>
+                Escolha um professor e chame pelo WhatsApp
+                ou envie um e-mail.
+            </p>
+
+        </div>
+
+        <!-- O JavaScript preenche aqui: esqueleto, cards, vazio ou erro -->
+        <div id="listaProfessores"></div>
+
+    </main>
+
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================= -->
+
+    <script src="js/autenticacao.js"></script>
+    <script src="js/menu-perfil.js"></script>
+    <script src="js/fale-com-professor.js"></script>
+
+</body>
+
+</html>

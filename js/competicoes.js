@@ -166,20 +166,23 @@
         }).join("");
 
         return `
-            <form id="formDatasCompeticao" novalidate>
+            <form id="formDatasCompeticao" class="form-datas" novalidate>
 
                 <p class="senha-aviso">As fases são fixas: aqui você altera só as datas.</p>
 
-                <section class="modal-grupo">
-                    <h4>Datas</h4>
-                    <ul class="fase-lista">${linhas}</ul>
-                </section>
+                <ul class="fase-lista">${linhas}</ul>
 
-                <p class="campo-erro" id="erroDatasCompeticao" role="alert" hidden></p>
+                <!-- Fica colado no fundo do modal: o erro e os botões
+                     continuam à vista mesmo com a lista rolada -->
+                <div class="datas-rodape">
 
-                <div class="form-acoes">
-                    <button type="button" class="btn-cancelar" id="cancelarDatasCompeticao">Cancelar</button>
-                    <button type="submit" class="btn-salvar">Salvar datas</button>
+                    <p class="campo-erro" id="erroDatasCompeticao" role="alert" hidden></p>
+
+                    <div class="form-acoes">
+                        <button type="button" class="btn-cancelar" id="cancelarDatasCompeticao">Cancelar</button>
+                        <button type="submit" class="btn-salvar">Salvar datas</button>
+                    </div>
+
                 </div>
 
             </form>`;

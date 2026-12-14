@@ -468,6 +468,43 @@ router.put('/esportes', verificarAluno, async (req, res) => {
 });
 
 /* =========================
+   FALE COM O PROFESSOR
+   Lista os professores e o contato que cada um salvou em
+   "Contato" (PUT /api/professor/contato). Professor que ainda não
+   salvou nada aparece com celular e e-mail vazios (null).
+   Só nome e contato saem daqui: matrícula e e-mail de login não.
+   ========================= */
+router.get('/professores', verificarAluno, async (req, res) => {
+    try {
+        const [professores] = await conexao.execute(`
+            SELECT
+                p.nome,
+                c.celular,
+                c.email
+            FROM login_professor p
+            LEFT JOIN professor_contato c
+                ON c.matricula_professor = p.matricula
+            ORDER BY p.nome ASC
+        `);
+
+        res.set('Cache-Control', 'no-store');
+
+        return res.json(professores);
+
+    } catch (erro) {
+        console.error('Erro ao listar professores:', erro);
+
+        if (erro.code === 'ER_NO_SUCH_TABLE') {
+            console.error('Rode BancoDeDados/professor_contato.sql no banco do projeto.');
+        }
+
+        return res.status(500).json({
+            mensagem: 'Erro ao carregar os professores.'
+        });
+    }
+});
+
+/* =========================
    ATUALIZAR DADOS DO ALUNO
    ========================= */
 router.patch('/dados', verificarAluno, async (req, res) => {

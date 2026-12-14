@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Contato - IFSports</title>
+
+    <link rel="stylesheet" href="css/aluno.css">
+
+</head>
+
+
+<body>
+
+    <!-- =========================
+         CABEÇALHO (igual ao das outras páginas do professor)
+    ========================= -->
+
+    <header>
+
+        <div class="logo">
+            <a href="tliniprofessor.html"><span>IF</span>Sports</a>
+        </div>
+
+
+        <nav>
+
+            <a href="tliniprofessor.html#inicio">Início</a>
+            <a href="tliniprofessor.html#modalidades">Modalidades</a>
+            <a href="tliniprofessor.html#treinos">Treinos</a>
+            <a href="tliniprofessor.html#competicoes">Competições</a>
+
+        </nav>
+
+
+        <div class="perfil-container">
+
+            <button class="perfil-btn" type="button"
+                    aria-label="Menu do usuário" aria-haspopup="true" aria-expanded="false"
+                    onclick="togglePerfil()">
+                👤
+            </button>
+
+            <div class="perfil-menu" id="perfilMenu">
+
+                <h3>Olá, <span id="nomeProf">Professor</span>!</h3>
+
+                <p>Gerencie sua conta</p>
+
+                <a href="tliniprofessor.html">
+                    🏠 Painel do professor
+                </a>
+
+                <a href="alunos-professor.html">
+                    🏅 Atletas
+                </a>
+
+                <a href="contato-professor.html" aria-current="page">
+                    📞 Contato
+                </a>
+
+                <button type="button" onclick="encerrarSessao()">
+                    🚪 Sair
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- =========================
+         CONTATO DO PROFESSOR
+    ========================= -->
+
+    <main class="pagina contato-pagina">
+
+        <div class="pagina-cabecalho">
+
+            <h1>Contato</h1>
+
+            <p>
+                Informe como os alunos podem falar com você.
+                Estes dados aparecem para eles em “Fale com o professor”.
+            </p>
+
+        </div>
+
+        <div class="contato-card">
+
+            <form id="formContato" novalidate>
+
+                <!-- Fica desabilitado só enquanto o contato salvo é carregado -->
+                <fieldset id="camposContato" disabled>
+
+                    <legend class="sr-only">Seus dados de contato</legend>
+
+                    <label class="campo-label" for="campoCelular">Celular</label>
+
+                    <input class="campo-input" id="campoCelular" type="tel"
+                           inputmode="numeric" autocomplete="tel-national"
+                           placeholder="Digite seu celular" required
+                           aria-describedby="ajudaCelular erroCelular">
+
+                    <p class="campo-ajuda" id="ajudaCelular">
+                        Com DDD. É o número que o botão do WhatsApp vai chamar.
+                    </p>
+
+                    <p class="campo-erro" id="erroCelular" hidden></p>
+
+
+                    <label class="campo-label" for="campoEmail">E-mail</label>
+
+                    <input class="campo-input" id="campoEmail" type="email"
+                           autocomplete="email" placeholder="Digite seu e-mail"
+                           maxlength="254" required
+                           aria-describedby="erroEmail">
+
+                    <p class="campo-erro" id="erroEmail" hidden></p>
+
+                </fieldset>
+
+                <p class="campo-erro" id="erroContato" role="alert" hidden></p>
+
+                <div class="form-acoes">
+                    <button type="submit" class="btn-salvar" id="botaoSalvarContato" disabled>Salvar</button>
+                </div>
+
+                <!-- Confirmação (o leitor de tela anuncia o texto) -->
+                <p class="contato-status" id="statusContato" role="status"></p>
+
+            </form>
+
+        </div>
+
+    </main>
+
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================= -->
+
+    <script src="js/autenticacao.js"></script>
+    <script src="js/menu-perfil.js"></script>
+    <script src="js/contato-professor.js"></script>
+
+</body>
+
+</html>
