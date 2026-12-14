@@ -20,6 +20,9 @@ function escaparAgenda(valor) {
     })[caractere]);
 }
 
+// Mesmo lápis (SVG) usado na edição de horários fixos (js/modal.js)
+const ICONE_LAPIS_TREINO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
 // Montar as próximas ocorrências dos horários fixos
 function gerarAgendaFixa(horarios, agora, limite) {
     const dias = {
@@ -140,15 +143,18 @@ async function carregarAgendaProfessor() {
                         const diaSemana = data.toLocaleDateString("pt-BR", { weekday: "long" });
                         const detalhes = cancelado
                             ? `<p class="mensagem-cancelado">Treino cancelado pelo professor</p>`
-                            : `${t.tipo === "fixo" ? `${t.grupo ? `<p>👥 ${escaparAgenda(t.grupo)}</p>` : ""}${t.local ? `<p>📍 ${escaparAgenda(t.local)}</p>` : ""}<span class="available">Horário semanal</span>` : `<p>🕒 ${escaparAgenda(t.horario)}</p><span class="available">Treino programado</span>`}${t.comentario ? `<p class="comentario-treino">💬 ${escaparAgenda(t.comentario)}</p>` : ""}`;
+                            : `${t.tipo === "fixo" ? `<p>🕒 ${escaparAgenda(t.horario)}</p>${t.grupo ? `<p>👥 ${escaparAgenda(t.grupo)}</p>` : ""}${t.local ? `<p>📍 ${escaparAgenda(t.local)}</p>` : ""}<span class="available">Horário semanal</span>` : `<p>🕒 ${escaparAgenda(t.horario)}</p><span class="available">Treino programado</span>`}${t.comentario ? `<p class="comentario-treino">💬 ${escaparAgenda(t.comentario)}</p>` : ""}`;
                         if (t.tipo === "avulso") {
                             window.comentariosAgenda = window.comentariosAgenda || {};
                             window.comentariosAgenda[Number(t.id)] = t.comentario || "";
                         }
-                        const acoes = t.tipo === "avulso" && !cancelado ? `
+                        // Só o professor dono do treino pode editar/cancelar (a API também confere)
+                        const podeGerenciar = t.tipo === "avulso" && !cancelado && Number(t.meu) === 1;
+                        const rotuloData = `${escaparAgenda(t.esporte)}, ${String(data.getDate()).padStart(2,"0")}/${String(data.getMonth()+1).padStart(2,"0")}`;
+                        const acoes = podeGerenciar ? `
                             <div class="acoes-treino-card">
-                                <button class="acao-icone editar" type="button" title="Editar treino" aria-label="Editar treino" onclick="editarTreinoAgenda(${Number(t.id)}, '${escaparAgenda(t.data)}', '${escaparAgenda(String(t.horario).slice(0,5))}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-                                <button class="acao-icone excluir" type="button" title="Cancelar treino" aria-label="Cancelar treino" onclick="excluirTreino(${Number(t.id)})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-7 0 1 14h4l1-14M10 10v6m4-6v6"/></svg></button>
+                                <button type="button" class="btn-editar" title="Editar treino" aria-label="Editar treino de ${rotuloData}" onclick="editarTreinoAgenda(${Number(t.id)}, '${escaparAgenda(t.data)}', '${escaparAgenda(String(t.horario).slice(0,5))}')">${ICONE_LAPIS_TREINO}</button>
+                                <button type="button" class="btn-excluir-horario" title="Cancelar treino" aria-label="Cancelar treino de ${rotuloData}" onclick="excluirTreino(${Number(t.id)})">🗑️</button>
                             </div>` : "";
                         return `<article class="training ${cancelado ? "training-cancelado" : ""}">
                             <div class="date"><strong>${String(data.getDate()).padStart(2,"0")}</strong><span>${String(data.getMonth()+1).padStart(2,"0")}</span></div>
@@ -200,7 +206,7 @@ async function verInscritos(id) {
 
 // Excluir um treino com data específica
 async function excluirTreino(id) {
-    if (!confirm("Tem certeza que deseja excluir este treino?")) return;
+    if (!confirm("Cancelar este treino? Os alunos verão \"Treino cancelado pelo professor\" na data dele.")) return;
 
     try {
         const resposta = await fetch(`${API_AGENDA}/${id}`, {
@@ -230,8 +236,8 @@ function obterModalEdicaoTreinoAgenda() {
     modal = document.createElement("div");
     modal.id = "modalTreinoEspecifico";
     modal.className = "modal-treino-overlay";
-    modal.innerHTML = `<form class="modal-treino-card" id="formTreinoEspecifico">
-        <div class="modal-treino-topo"><div><span>GERENCIAR TREINO</span><h3>Editar treino</h3></div><button type="button" class="modal-treino-fechar" onclick="fecharEdicaoTreinoAgenda()" aria-label="Fechar">×</button></div>
+    modal.innerHTML = `<form class="modal-treino-card" id="formTreinoEspecifico" role="dialog" aria-modal="true" aria-labelledby="tituloTreinoEspecifico">
+        <div class="modal-treino-topo"><div><span>GERENCIAR TREINO</span><h3 id="tituloTreinoEspecifico">Editar treino</h3></div><button type="button" class="modal-treino-fechar" onclick="fecharEdicaoTreinoAgenda()" aria-label="Fechar">×</button></div>
         <label for="edicaoDataTreino">Data</label><input id="edicaoDataTreino" type="date" required>
         <label for="edicaoHorarioTreino">Horário</label><input id="edicaoHorarioTreino" type="time" required>
         <label for="edicaoComentarioTreino">Adicionar comentário</label><textarea id="edicaoComentarioTreino" rows="3" maxlength="500" placeholder="Ex.: trazer garrafa de água..."></textarea>
@@ -240,6 +246,7 @@ function obterModalEdicaoTreinoAgenda() {
     document.body.appendChild(modal);
     modal.addEventListener("click", e => { if (e.target === modal) fecharEdicaoTreinoAgenda(); });
     modal.querySelector("form").addEventListener("submit", salvarEdicaoTreinoAgenda);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") fecharEdicaoTreinoAgenda(); });
     return modal;
 }
 let treinoAgendaEmEdicao = null;
@@ -250,6 +257,7 @@ function editarTreinoAgenda(id, data, horario) {
     modal.querySelector("#edicaoHorarioTreino").value = horario;
     modal.querySelector("#edicaoComentarioTreino").value = window.comentariosAgenda?.[id] || "";
     modal.classList.add("aberto");
+    modal.querySelector("#edicaoComentarioTreino").focus();
 }
 function fecharEdicaoTreinoAgenda() {
     document.getElementById("modalTreinoEspecifico")?.classList.remove("aberto");

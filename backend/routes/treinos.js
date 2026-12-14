@@ -45,6 +45,7 @@ router.get('/', verificarProfessor, async (req, res) => {
                 TIME_FORMAT(t.horario, '%H:%i') AS horario,
                 t.cancelado,
                 t.comentario,
+                (t.matricula_professor = ?) AS meu,
                 COUNT(DISTINCT i.matricula_aluno) AS inscritos
             FROM treino t
             INNER JOIN modalidade m
@@ -57,9 +58,10 @@ router.get('/', verificarProfessor, async (req, res) => {
                 t.data_treino,
                 t.horario,
                 t.cancelado,
-                t.comentario
+                t.comentario,
+                t.matricula_professor
             ORDER BY t.data_treino, t.horario
-        `);
+        `, [req.usuario.matricula]);
 
         return res.json(treinos);
 
@@ -320,8 +322,15 @@ router.put('/:id', verificarProfessor, async (req, res) => {
     try {
         const id = Number(req.params.id);
         const { data, horario, comentario } = req.body;
-        if (!Number.isInteger(id) || id <= 0 || !data || !/^([01]\d|2[0-3]):[0-5]\d$/.test(horario || "")) {
+        const dataValida = typeof data === 'string'
+            && /^\d{4}-\d{2}-\d{2}$/.test(data)
+            && new Date(`${data}T00:00:00Z`).toISOString().slice(0, 10) === data;
+        if (!Number.isInteger(id) || id <= 0 || !dataValida || !/^([01]\d|2[0-3]):[0-5]\d$/.test(horario || "")) {
             return res.status(400).json({ mensagem: 'Informe uma data e um horário válidos.' });
+        }
+        const comentarioLimpo = String(comentario || '').trim();
+        if (comentarioLimpo.length > 500) {
+            return res.status(400).json({ mensagem: 'O comentário deve ter no máximo 500 caracteres.' });
         }
         const [existente] = await conexao.execute(
             'SELECT id_treino, cancelado FROM treino WHERE id_treino = ? AND matricula_professor = ?',
@@ -334,7 +343,7 @@ router.put('/:id', verificarProfessor, async (req, res) => {
         await conexao.execute(
             `UPDATE treino SET data_treino = ?, horario = ?, comentario = ?
              WHERE id_treino = ? AND matricula_professor = ?`,
-            [data, horario, String(comentario || '').trim() || null, id, req.usuario.matricula]
+            [data, horario, comentarioLimpo || null, id, req.usuario.matricula]
         );
         return res.json({ mensagem: 'Treino atualizado com sucesso!' });
     } catch (erro) {

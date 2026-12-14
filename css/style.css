@@ -1282,6 +1282,15 @@ body{
 
 
 
+.treino-cancelado{
+    border-color:#f0caca;
+    background:#fffafa;
+}
+
+.treino-cancelado .mensagem-cancelado{
+    color:#b42318;
+}
+
 .info-treino{
 
     color:#68736c;

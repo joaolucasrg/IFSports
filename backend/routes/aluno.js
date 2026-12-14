@@ -170,6 +170,7 @@ router.post('/inscrever/:id', verificarAluno, async (req, res) => {
                 ON am.id_modalidade = t.id_modalidade
             WHERE t.id_treino = ?
             AND am.matricula_aluno = ?
+            AND t.cancelado = 0
             AND TIMESTAMP(t.data_treino, t.horario) > NOW()
         `, [
             req.usuario.matricula,

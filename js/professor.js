@@ -74,12 +74,31 @@ async function carregarTreinosProfessor() {
         lista.innerHTML = "";
 
         treinos.forEach(treino => {
+            const cancelado = Number(treino.cancelado) === 1 || treino.cancelado === true;
+            const data = treino.data.split("-").reverse().join("/");
+
+            // Cancelado: mantém só a data e avisa; sem horário, inscritos ou ações
+            if (cancelado) {
+                lista.innerHTML += `
+                    <div class="treino-card treino-cancelado">
+                        <h4>${treino.esporte}</h4>
+
+                        <div class="info-treino">
+                            📅 ${data}
+                            <br>
+                            <strong class="mensagem-cancelado">Treino cancelado pelo professor</strong>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
             lista.innerHTML += `
                 <div class="treino-card">
                     <h4>${treino.esporte}</h4>
 
                     <div class="info-treino">
-                        📅 ${treino.data.split("-").reverse().join("/")}
+                        📅 ${data}
                         <br>
                         🕒 ${treino.horario}
                         <br>
@@ -139,7 +158,9 @@ async function excluirTreino(id) {
 }
 
 // Estatísticas
-function atualizarEstatisticas(treinos) {
+function atualizarEstatisticas(todosOsTreinos) {
+    // Treinos cancelados não entram nos números
+    const treinos = todosOsTreinos.filter(t => !(Number(t.cancelado) === 1 || t.cancelado === true));
     const totalTreinos = document.getElementById("totalTreinos");
     const totalAtletas = document.getElementById("totalAtletas");
     const proximo = document.getElementById("proximoTreino");

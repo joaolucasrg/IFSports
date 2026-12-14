@@ -21,6 +21,9 @@ function irParaPagina() {
 
 let treinosAluno = [];
 
+// Treino cancelado pelo professor (o banco devolve 0/1)
+const treinoCancelado = treino => Number(treino.cancelado) === 1 || treino.cancelado === true;
+
 // Gerar as próximas ocorrências dos horários fixos
 function gerarProximosHorarios(horarios) {
     const agora = new Date();
@@ -138,7 +141,7 @@ async function carregarTreinos() {
                     ${treinos.map(treino => {
                         const [ano, mes, dia] = treino.data.split("-").map(Number);
                         const dataLocal = new Date(ano, mes - 1, dia);
-                        const cancelado = Number(treino.cancelado) === 1 || treino.cancelado === true;
+                        const cancelado = treinoCancelado(treino);
                         const extras = treino.tipo === "fixo"
                             ? `${treino.grupo ? `<p>👥 ${escapar(treino.grupo)}</p>` : ""}${treino.local ? `<p>📍 ${escapar(treino.local)}</p>` : ""}`
                             : `<p>🏆 ${escapar(treino.nome_professor || "Professor")}</p>`;
@@ -201,7 +204,7 @@ function carregarMeusTreinos() {
     meusTreinos.forEach(treino => {
         const [ano, mes, dia] = treino.data.split("-").map(Number);
         const dataLocal = new Date(ano, mes - 1, dia);
-        const cancelado = Number(treino.cancelado) === 1 || treino.cancelado === true;
+        const cancelado = treinoCancelado(treino);
         area.innerHTML += `
             <div class="treino-card ${cancelado ? "training-cancelado" : ""}">
                 <h4>${treino.esporte}</h4>
@@ -220,19 +223,21 @@ function atualizarNumeros() {
     const contadorDisponiveis = document.getElementById("contadorDisponiveis");
     const proximo = document.getElementById("proximoAluno");
 
-    const meusTreinos = treinosAluno.filter(treino => treino.inscrito);
+    // Treinos cancelados continuam no calendário, mas não contam nos números
+    const ativos = treinosAluno.filter(treino => !treinoCancelado(treino));
+    const meusTreinos = ativos.filter(treino => treino.inscrito);
 
     if (contadorMeus) {
         contadorMeus.textContent = meusTreinos.length;
     }
 
     if (contadorDisponiveis) {
-        contadorDisponiveis.textContent = treinosAluno.length;
+        contadorDisponiveis.textContent = ativos.length;
     }
 
     if (proximo) {
-        proximo.textContent = treinosAluno.length > 0
-            ? treinosAluno[0].horario
+        proximo.textContent = ativos.length > 0
+            ? String(ativos[0].horario).slice(0, 5)
             : "--:--";
     }
 }
