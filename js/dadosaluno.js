@@ -35,27 +35,11 @@ const CAMPOS = {
         mascara: v => v.replace(/\D/g, "").slice(0, 8)
             .replace(/(\d{2})(\d)/, "$1/$2")
             .replace(/(\d{2})(\d)/, "$1/$2"),
+        // Regras em js/validacoes.js (ano de 4 dígitos, de 2000 ao ano atual)
         validar: v => {
-            const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            const resultado = Validacoes.validarDataNascimento(v);
 
-            if (!m) return "Use o formato dd/mm/aaaa.";
-
-            const d = Number(m[1]);
-            const mes = Number(m[2]);
-            const a = Number(m[3]);
-
-            const data = new Date(a, mes - 1, d);
-
-            const existe =
-                data.getFullYear() === a &&
-                data.getMonth() === mes - 1 &&
-                data.getDate() === d;
-
-            if (!existe || data > new Date()) {
-                return "Informe uma data válida.";
-            }
-
-            return true;
+            return resultado.valido || resultado.mensagem;
         }
     },
 

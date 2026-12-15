@@ -6,6 +6,8 @@ const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const crypto = require('crypto');
 const path = require('path');
+// Regras de data de nascimento e matrícula (mesmo arquivo usado no navegador)
+const Validacoes = require('../../js/validacoes');
 
 const router = express.Router();
 
@@ -812,13 +814,22 @@ router.patch('/dados', verificarAluno, async (req, res) => {
         let parametros;
 
         if (campo === 'nascimento') {
+            // Ano de 4 dígitos entre 2000 e o ano atual, data real e não futura
+            const dataNascimento = Validacoes.validarDataNascimento(valor);
+
+            if (!dataNascimento.valido) {
+                return res.status(400).json({
+                    mensagem: dataNascimento.mensagem
+                });
+            }
+
             sql = `
                 UPDATE login_aluno
-                SET data_de_nascimento = STR_TO_DATE(?, '%d/%m/%Y')
+                SET data_de_nascimento = ?
                 WHERE matricula = ?
             `;
 
-            parametros = [valor, req.usuario.matricula];
+            parametros = [dataNascimento.iso, req.usuario.matricula];
 
         } else {
             sql = `

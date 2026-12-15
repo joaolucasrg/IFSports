@@ -34,6 +34,51 @@ function cpfValido(cpf) {
     return true;
 }
 
+/* =========================
+   DATA DE NASCIMENTO E MATRÍCULA
+   As regras ficam em js/validacoes.js (as mesmas do backend).
+   Aqui só há o feedback rápido enquanto a pessoa digita.
+   ========================= */
+const campoMatricula = document.getElementById("matricula");
+const campoNascimento = document.getElementById("nascimento");
+
+// min = 01/01/2000 e max = 31/12 do ano atual (calculado a cada abertura da página)
+const limitesNascimento = Validacoes.limitesNascimento();
+campoNascimento.min = limitesNascimento.min;
+campoNascimento.max = limitesNascimento.max;
+
+// Matrícula: só números, no máximo 14
+campoMatricula.addEventListener("input", () => {
+    campoMatricula.value = campoMatricula.value.replace(/\D/g, "").slice(0, 14);
+    campoMatricula.classList.remove("erro");
+});
+
+// Avisa na hora (sem esperar o envio) quando o campo sai do padrão
+function avisarSeInvalido(campo, validar) {
+    const resultado = validar(campo.value);
+
+    // Campo vazio não é erro enquanto a pessoa ainda está preenchendo
+    if (!campo.value.trim() || resultado.valido) {
+        campo.classList.remove("erro");
+        if (mensagem.dataset.campo === campo.id) {
+            mensagem.textContent = "";
+            delete mensagem.dataset.campo;
+        }
+        return;
+    }
+
+    erro(resultado.mensagem, campo);
+    mensagem.dataset.campo = campo.id;
+}
+
+campoMatricula.addEventListener("blur", () =>
+    avisarSeInvalido(campoMatricula, Validacoes.validarMatricula));
+
+// O input de data aceita digitar o ano com até 6 dígitos; valida a cada mudança
+["input", "change", "blur"].forEach(evento =>
+    campoNascimento.addEventListener(evento, () =>
+        avisarSeInvalido(campoNascimento, Validacoes.validarDataNascimento)));
+
 function erro(texto, elemento) {
     mensagem.className = "";
     mensagem.textContent = texto;
@@ -63,11 +108,15 @@ form.addEventListener("submit", async (e) => {
     if (nome.split(/\s+/).length < 2)
         return erro("Digite seu nome completo.", form.nome);
 
-    if (!matricula)
-        return erro("Informe sua matrícula.", form.matricula);
+    const validacaoMatricula = Validacoes.validarMatricula(matricula);
 
-    if (!nascimento)
-        return erro("Informe sua data de nascimento.", form.nascimento);
+    if (!validacaoMatricula.valido)
+        return erro(validacaoMatricula.mensagem, form.matricula);
+
+    const validacaoNascimento = Validacoes.validarDataNascimento(nascimento);
+
+    if (!validacaoNascimento.valido)
+        return erro(validacaoNascimento.mensagem, form.nascimento);
 
     if (!email || !form.email.checkValidity())
         return erro("Digite um e-mail válido.", form.email);

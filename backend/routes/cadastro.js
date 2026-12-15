@@ -5,6 +5,8 @@ const conexao = require('../database');
 const multer = require('multer');
 const path = require('path');
 const crypto = require('crypto');
+// Regras de data de nascimento e matrícula (mesmo arquivo usado no navegador)
+const Validacoes = require('../../js/validacoes');
 
 const router = express.Router();
 
@@ -94,6 +96,21 @@ if (!nome || !matricula || !nascimento || !email ||
         mensagem: 'Preencha todos os campos e envie o documento.'
     });
 }
+
+        // Validação definitiva (o navegador pode ser burlado): data de nascimento
+        // com ano de 4 dígitos entre 2000 e o ano atual, e matrícula de 14 dígitos
+        const dataNascimento = Validacoes.validarDataNascimento(nascimento);
+
+        if (!dataNascimento.valido) {
+            return res.status(400).json({ mensagem: dataNascimento.mensagem });
+        }
+
+        const matriculaValida = Validacoes.validarMatricula(matricula);
+
+        if (!matriculaValida.valido) {
+            return res.status(400).json({ mensagem: matriculaValida.mensagem });
+        }
+
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({
         mensagem: 'E-mail inválido.'
@@ -156,8 +173,8 @@ await conexaoTransacao.execute(
     )
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
     [
-        matricula, nome, email, senhaHash,
-        nascimento, cpfLimpo,
+        matriculaValida.matricula, nome, email, senhaHash,
+        dataNascimento.iso, cpfLimpo,
         documentoCriptografado, documentoNome,
         documentoTipo
     ]
@@ -177,7 +194,7 @@ await conexaoTransacao.execute(
             `INSERT INTO aluno_modalidade
             (matricula_aluno, id_modalidade)
             VALUES (?, ?)`,
-            [matricula, modalidade[0].id_modalidade]
+            [matriculaValida.matricula, modalidade[0].id_modalidade]
         );
     }
 

@@ -55,13 +55,14 @@
                     <div class="input-group">
                         <label for="matricula">Matrícula</label>
                         <input type="text" id="matricula" name="matricula" inputmode="numeric"
-                               placeholder="Matrícula do IFRN" required>
+                               maxlength="14" autocomplete="off"
+                               placeholder="14 dígitos (ex.: 20251054010012)" required>
                     </div>
 
                     <div class="input-group">
                         <label for="nascimento">Data de nascimento</label>
                         <input type="date" id="nascimento" name="nascimento"
-                               autocomplete="bday" required>
+                               min="2000-01-01" autocomplete="bday" required>
                     </div>
                 </div>
 
@@ -128,6 +129,7 @@
     </div>
 </div>
 
+<script src="js/validacoes.js"></script>
 <script src="js/cadastro.js"></script>
 
 </body>
