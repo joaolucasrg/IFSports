@@ -172,13 +172,24 @@ if (document.readyState === "complete") {
 
         // Uma linha de horário.
         // Na página do professor (js/editar-treino.js carregado) ela mostra o local
-        // e o lápis de edição. Na página do aluno continua só dia + horário.
+        // e o lápis de edição.
         function htmlHorario(chave, m, g, h, editavel) {
 
             const hora = textoHorario(h);
 
             if (!editavel) {
-                return `<li><strong>${h.dia}</strong><span>${hora}</span></li>`;
+                // Aluno: dia + local (se houver) e o horário
+                const localAluno = String(h.local || m.local || "")
+                    .replace(/[&<>"']/g, c => ({
+                        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+                    })[c]);
+
+                return '<li>' +
+                    '<div class="horario-info">' +
+                    `<strong>${h.dia}</strong>` +
+                    (localAluno ? `<small class="horario-local">📍 ${localAluno}</small>` : "") +
+                    '</div>' +
+                    `<span>${hora}</span></li>`;
             }
 
             const local = h.local || m.local;
