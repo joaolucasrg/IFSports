@@ -406,7 +406,7 @@ router.post('/horarios', verificarProfessor, async (req, res) => {
     SELECT id_modalidade
     FROM modalidade
     WHERE slug = ?
-`, [modalidade]);
+`, [modalidade === 'tenismesa' || modalidade === 'tenisdemesa' ? 'tenis-de-mesa' : modalidade]);
 
 if (modalidades.length === 0) {
     return res.status(400).json({
