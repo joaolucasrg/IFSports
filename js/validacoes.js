@@ -28,7 +28,7 @@
        calendário e não posterior a hoje.
        ========================= */
 
-    const ANO_MINIMO_NASCIMENTO = 2000;
+    const ANO_MINIMO_NASCIMENTO = 1990;
 
     // Ano atual, sempre calculado na hora
     function anoAtual(agora = new Date()) {
