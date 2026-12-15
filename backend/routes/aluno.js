@@ -559,6 +559,37 @@ router.get('/horarios/cancelamentos', verificarAluno, async (req, res) => {
     }
 });
 
+// LISTAR EDIÇÕES POR DATA (HORÁRIO, LOCAL E COMENTÁRIO) DOS PRÓXIMOS 7 DIAS
+router.get('/horarios/ajustes', verificarAluno, async (req, res) => {
+    try {
+        const [ajustes] = await conexao.execute(`
+            SELECT
+                a.id_horario AS idHorario,
+                DATE_FORMAT(a.data_treino, '%Y-%m-%d') AS data,
+                TIME_FORMAT(a.hora_inicio, '%H:%i') AS inicio,
+                TIME_FORMAT(a.hora_fim, '%H:%i') AS fim,
+                a.local_treino AS local,
+                a.comentario
+            FROM ajuste_horario a
+            INNER JOIN horario_fixo h
+                ON h.id_horario = a.id_horario
+            WHERE a.data_treino BETWEEN CURDATE()
+                AND DATE_ADD(CURDATE(), INTERVAL 6 DAY)
+        `);
+
+        res.set('Cache-Control', 'no-store');
+
+        return res.json(ajustes);
+
+    } catch (erro) {
+        console.error('Erro ao carregar ajustes do aluno:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao carregar as edições dos treinos.'
+        });
+    }
+});
+
 // Listar todas as modalidades do sistema (para o aluno escolher os esportes)
 router.get('/modalidades', verificarAluno, async (req, res) => {
     try {

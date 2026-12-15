@@ -25,7 +25,7 @@ let treinosAluno = [];
 const treinoCancelado = treino => Number(treino.cancelado) === 1 || treino.cancelado === true;
 
 // Gerar as próximas ocorrências dos horários fixos
-function gerarProximosHorarios(horarios) {
+function gerarProximosHorarios(horarios, mapaAjustes = new Map()) {
     const agora = new Date();
 
     const dias = {
@@ -62,7 +62,10 @@ function gerarProximosHorarios(horarios) {
 
             if (data.getDay() !== diaSemana) continue;
 
-            const inicio = String(h.inicio).slice(0, 5);
+            // Edição feita pelo professor só para esta data (horário, local, comentário)
+            const ajuste = mapaAjustes.get(`${Number(h.id)}_${formatarData(data)}`);
+            const inicio = String(ajuste?.inicio || h.inicio).slice(0, 5);
+            const fimOcorrencia = ajuste ? ajuste.fim : h.fim;
             const partes = inicio.split(":").map(Number);
             const minutosTreino = partes[0] * 60 + partes[1];
             const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
@@ -75,11 +78,12 @@ function gerarProximosHorarios(horarios) {
                 idHorario: Number(h.id),
                 esporte: h.esporte,
                 data: formatarData(data),
-                horario: h.fim
-                    ? `${inicio} às ${String(h.fim).slice(0, 5)}`
+                horario: fimOcorrencia
+                    ? `${inicio} às ${String(fimOcorrencia).slice(0, 5)}`
                     : inicio,
                 grupo: h.grupo,
-                local: h.local,
+                local: ajuste?.local || h.local,
+                comentario: ajuste?.comentario || "",
                 inscrito: false
             });
         }
@@ -94,7 +98,7 @@ async function carregarTreinos() {
     lista.innerHTML = "<p>Carregando treinos...</p>";
 
     try {
-        const [respostaTreinos, respostaHorarios, respostaCancelamentos] = await Promise.all([
+        const [respostaTreinos, respostaHorarios, respostaCancelamentos, ajustes] = await Promise.all([
     fetch("/api/aluno/treinos", {
         credentials: "include"
     }),
@@ -103,7 +107,11 @@ async function carregarTreinos() {
     }),
     fetch("/api/aluno/horarios/cancelamentos", {
         credentials: "include"
-    })
+    }),
+    // Edições por data: se falharem, os treinos aparecem sem elas
+    fetch("/api/aluno/horarios/ajustes", {
+        credentials: "include"
+    }).then(r => r.ok ? r.json() : []).catch(() => [])
 ]);
 
 if (!respostaTreinos.ok || !respostaHorarios.ok || !respostaCancelamentos.ok) {
@@ -130,7 +138,11 @@ const [treinosData, horariosFixos, cancelamentos] = await Promise.all([
     ])
 );
 
-const treinosFixos = gerarProximosHorarios(horariosFixos).map(treino => {
+const mapaAjustes = new Map(
+    ajustes.map(a => [`${Number(a.idHorario)}_${a.data}`, a])
+);
+
+const treinosFixos = gerarProximosHorarios(horariosFixos, mapaAjustes).map(treino => {
     const cancelamento = mapaCancelamentos.get(
         `${treino.idHorario}_${treino.data}`
     );
@@ -139,53 +151,23 @@ const treinosFixos = gerarProximosHorarios(horariosFixos).map(treino => {
 
     return {
         ...treino,
-        cancelado: true,
-        nomeProfessorCancelamento: cancelamento.nomeProfessor,
-        motivoCancelamento: cancelamento.motivo
+        cancelado: true
     };
 });
 
-        // Agrupa por modalidade e mantém a ordem cronológica dentro de cada grupo.
+        // Ordem cronológica (o agrupamento por modalidade é feito ao desenhar).
         treinosAluno = [...treinosEspecificos, ...treinosFixos].sort((a, b) =>
             a.data.localeCompare(b.data) || String(a.horario).localeCompare(String(b.horario))
         );
 
-        const diasSemana = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
-        const escapar = valor => String(valor ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-        const grupos = new Map();
-        treinosAluno.forEach(t => {
-            const nome = t.esporte || "Outros";
-            if (!grupos.has(nome)) grupos.set(nome, []);
-            grupos.get(nome).push(t);
-        });
-
-        lista.innerHTML = grupos.size ? [...grupos].sort(([a], [b]) => a.localeCompare(b, "pt-BR")).map(([modalidade, treinos]) => `
-            <section class="treinos-modalidade">
-                <h3 class="treinos-modalidade-titulo">${escapar(modalidade)}</h3>
-                <div class="treinos-modalidade-lista">
-                    ${treinos.map(treino => {
-                        const [ano, mes, dia] = treino.data.split("-").map(Number);
-                        const dataLocal = new Date(ano, mes - 1, dia);
-                        const cancelado = treinoCancelado(treino);
-                        const extras = treino.tipo === "fixo"
-                            ? `${treino.grupo ? `<p>👥 ${escapar(treino.grupo)}</p>` : ""}${treino.local ? `<p>📍 ${escapar(treino.local)}</p>` : ""}`
-                            : `<p>🏆 ${escapar(treino.nome_professor || "Professor")}</p>`;
-                        return `<article class="training ${cancelado ? "training-cancelado" : ""}">
-                            <div class="date"><strong>${String(dia).padStart(2,"0")}</strong><span>${String(mes).padStart(2,"0")}</span></div>
-                            <div class="training-info">
-                                <span class="training-dia">${diasSemana[dataLocal.getDay()]}</span>
-                                ${cancelado
-    ? `<p class="mensagem-cancelado">
-        Treino cancelado pelo professor${treino.nomeProfessorCancelamento ? `: ${escapar(treino.nomeProfessorCancelamento)}` : ""}
-       </p>
-       ${treino.motivoCancelamento ? `<p class="comentario-treino">Motivo: ${escapar(treino.motivoCancelamento)}</p>` : ""}`
-    : `<p>🕒 ${escapar(treino.horario)}</p>${extras}${treino.comentario ? `<p class="comentario-treino">💬 ${escapar(treino.comentario)}</p>` : ""}`}
-                            </div>
-                            ${!cancelado ? `<span class="available">${treino.tipo === "fixo" ? "Horário semanal" : "Treino programado"}</span>` : ""}
-                        </article>`;
-                    }).join("")}
-                </div>
-            </section>`).join("") : "<p>Nenhum treino disponível nos próximos 7 dias.</p>";
+        // O card é desenhado em js/treinos-cards.js (o mesmo da visão do professor)
+        lista.innerHTML = TreinosCards.listaAgrupada(
+            treinosAluno.map(treino => ({
+                ...treino,
+                professor: treino.tipo === "avulso" ? (treino.nome_professor || "Professor") : ""
+            })),
+            "Nenhum treino disponível nos próximos 7 dias."
+        );
 
         atualizarNumeros();
         carregarMeusTreinos();

@@ -3174,15 +3174,28 @@ select.campo-input {
 .treinos-modalidade-titulo { display:flex; align-items:center; gap:12px; margin:0 0 13px; color:#17231b; font-size:18px; font-weight:700; }
 .treinos-modalidade-titulo::after { content:""; height:1px; flex:1; background:#e3e9e4; }
 .treinos-modalidade-lista { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
-.training { width:100%; min-width:0; margin:0; padding:17px 20px; border:1px solid #e5ebe6; border-radius:14px; box-shadow:none; transition:border-color .18s ease, background-color .18s ease; }
+.training { display:flex; align-items:center; flex-wrap:nowrap; gap:18px; width:100%; min-width:0; margin:0; padding:16px 20px; border:1px solid #e5ebe6; border-radius:14px; background:#fff; box-shadow:none; transition:border-color .18s ease, background-color .18s ease; }
+/* Card estático: o hover só muda a cor da borda, sem elevação nem movimento. */
 .training:hover { transform:none !important; box-shadow:none !important; border-color:#b9d8c2; background:#fcfefc; }
+.training .date { flex:0 0 58px; width:58px; align-items:center; gap:2px; padding:9px 0 8px; border-radius:11px; background:#e5f5eb; }
+.training .date strong { color:#17231b; font-size:22px; line-height:1.05; }
+.training .date span { color:#1d8b4c; font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
 .training-info { flex:1 1 220px; min-width:0; }
-.training-dia { display:block; margin-bottom:6px; color:#1d8b4c; font-size:12px; font-weight:700; }
-.training-dia::first-letter { text-transform:uppercase; }
-.training-info p { margin:4px 0; color:#68736c; line-height:1.5; overflow-wrap:anywhere; }
-.training-info .comentario-treino { margin-top:9px; padding:9px 11px; border-radius:9px; background:#f3f7f4; color:#405448; }
-.training-cancelado { border-color:#f0caca; background:#fffafa; }
-.mensagem-cancelado { color:#b42318 !important; font-weight:700; }
+.training-dia { display:block; margin-bottom:7px; color:#17231b; font-size:15px; font-weight:700; }
+.training-info p { margin:4px 0; color:#68736c; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.training-info .treino-linha { display:flex; align-items:baseline; gap:8px; }
+.training-info .treino-linha-icone { flex:0 0 18px; text-align:center; font-size:13px; }
+.training-info .comentario-treino { margin-top:10px; padding:9px 12px; border-left:3px solid #1d8b4c; border-radius:4px 9px 9px 4px; background:#f3f7f4; color:#34443a; }
+.training-info .comentario-rotulo { display:block; margin-bottom:2px; color:#1d8b4c; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.training-info .available { display:inline-block; margin-top:9px; padding:3px 10px; border-radius:999px; background:#eef6f0; color:#1d8b4c; font-size:11px; font-weight:700; }
+/* Treino cancelado: só a data e o aviso, em tom neutro/avermelhado leve. */
+.training-cancelado { border-color:#efd5d3; background:#fcf8f8; }
+.training-cancelado:hover { border-color:#efd5d3; background:#fcf8f8; }
+.training-cancelado .date { background:#f3e8e7; opacity:.8; }
+.training-cancelado .date strong { color:#7d6f6d; }
+.training-cancelado .date span { color:#a15a55; }
+.training-cancelado .training-dia { margin-bottom:5px; color:#7d6f6d; }
+.mensagem-cancelado { margin:0 !important; color:#b42318 !important; font-size:14px; font-weight:700; }
 .acoes-treino-card { display:flex; align-items:center; gap:8px; margin-left:auto; }
 /* Ações do card (professor): mesmos botões da edição de horários fixos (lápis e lixeira), sem elevação. */
 .acoes-treino-card .btn-editar,
@@ -3207,7 +3220,7 @@ select.campo-input {
 .modal-treino-acoes button { padding:11px 16px; border-radius:9px; font-weight:700; cursor:pointer; }
 .btn-modal-secundario { border:1px solid #dce5de; background:#fff; color:#45534a; }
 .btn-modal-principal { border:1px solid #1d8b4c; background:#1d8b4c; color:#fff; }
-@media(max-width:600px) { .training { align-items:flex-start; gap:13px; padding:14px; } .date { flex:0 0 48px; width:48px; } .acoes-treino-card { width:100%; justify-content:flex-end; } .modal-treino-card { padding:20px; } }
+@media(max-width:600px) { .training { flex-wrap:wrap; align-items:flex-start; gap:13px; padding:14px; } .training .date { flex:0 0 50px; width:50px; } .acoes-treino-card { width:100%; justify-content:flex-end; margin-left:0; } .modal-treino-card { padding:20px; } }
 
 .documento-info {
     width: 100%;

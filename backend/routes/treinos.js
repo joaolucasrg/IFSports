@@ -246,6 +246,139 @@ router.post('/horarios/:id/cancelar', verificarProfessor, async (req, res) => {
 });
 
 
+// LISTAR AJUSTES (EDIÇÕES POR DATA) DOS PRÓXIMOS 7 DIAS
+router.get('/horarios/ajustes', verificarProfessor, async (req, res) => {
+    try {
+        const [ajustes] = await conexao.execute(`
+            SELECT
+                a.id_horario AS idHorario,
+                DATE_FORMAT(a.data_treino, '%Y-%m-%d') AS data,
+                TIME_FORMAT(a.hora_inicio, '%H:%i') AS inicio,
+                TIME_FORMAT(a.hora_fim, '%H:%i') AS fim,
+                a.local_treino AS local,
+                a.comentario
+            FROM ajuste_horario a
+            WHERE a.data_treino BETWEEN CURDATE()
+                AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+        `);
+
+        res.set('Cache-Control', 'no-store');
+        return res.json(ajustes);
+
+    } catch (erro) {
+        console.error('Erro ao listar ajustes:', erro);
+
+        return res.status(500).json({
+            mensagem: 'Erro ao carregar as edições dos treinos.'
+        });
+    }
+});
+
+// EDITAR UMA OCORRÊNCIA (DATA) DE UM HORÁRIO FIXO
+// Vale só para aquele dia: o horário semanal da modalidade não muda.
+router.put('/horarios/:id/ocorrencia', verificarProfessor, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const { data, inicio, fim, local, comentario } = req.body;
+        const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+        const dataValida = typeof data === 'string'
+            && /^\d{4}-\d{2}-\d{2}$/.test(data)
+            && new Date(`${data}T00:00:00Z`).toISOString().slice(0, 10) === data;
+
+        if (!Number.isInteger(id) || id <= 0 || !dataValida) {
+            return res.status(400).json({ mensagem: 'Horário ou data inválidos.' });
+        }
+
+        if (!HORA.test(inicio || '') || (fim && (!HORA.test(fim) || fim <= inicio))) {
+            return res.status(400).json({
+                mensagem: 'Informe um horário válido (o término deve ser depois do início).'
+            });
+        }
+
+        const localLimpo = String(local || '').trim();
+        const comentarioLimpo = String(comentario || '').trim();
+
+        if (localLimpo.length > 100) {
+            return res.status(400).json({ mensagem: 'O local deve ter no máximo 100 caracteres.' });
+        }
+
+        if (comentarioLimpo.length > 500) {
+            return res.status(400).json({ mensagem: 'O comentário deve ter no máximo 500 caracteres.' });
+        }
+
+        const [horarios] = await conexao.execute(`
+            SELECT
+                dia_semana,
+                TIME_FORMAT(hora_inicio, '%H:%i') AS inicio,
+                TIME_FORMAT(hora_fim, '%H:%i') AS fim,
+                local_treino AS local
+            FROM horario_fixo
+            WHERE id_horario = ?
+        `, [id]);
+
+        if (!horarios.length) {
+            return res.status(404).json({ mensagem: 'Horário não encontrado.' });
+        }
+
+        const base = horarios[0];
+
+        if ((new Date(`${data}T00:00:00Z`).getUTCDay() || 7) !== Number(base.dia_semana)) {
+            return res.status(400).json({ mensagem: 'A data não corresponde ao dia desse horário.' });
+        }
+
+        const [cancelados] = await conexao.execute(
+            'SELECT 1 FROM cancelamento_horario WHERE id_horario = ? AND data_treino = ?',
+            [id, data]
+        );
+
+        if (cancelados.length) {
+            return res.status(400).json({ mensagem: 'Treinos cancelados não podem ser editados.' });
+        }
+
+        // Nada diferente do horário fixo e sem comentário: remove o ajuste
+        const igualAoFixo = inicio === base.inicio
+            && (fim || null) === (base.fim || null)
+            && (localLimpo || null) === (base.local || null);
+
+        if (igualAoFixo && !comentarioLimpo) {
+            await conexao.execute(
+                'DELETE FROM ajuste_horario WHERE id_horario = ? AND data_treino = ?',
+                [id, data]
+            );
+
+            return res.json({ mensagem: 'Treino atualizado com sucesso!' });
+        }
+
+        await conexao.execute(`
+            INSERT INTO ajuste_horario
+                (id_horario, data_treino, hora_inicio, hora_fim,
+                 local_treino, comentario, matricula_professor)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                hora_inicio = VALUES(hora_inicio),
+                hora_fim = VALUES(hora_fim),
+                local_treino = VALUES(local_treino),
+                comentario = VALUES(comentario),
+                matricula_professor = VALUES(matricula_professor)
+        `, [
+            id,
+            data,
+            inicio,
+            fim || null,
+            localLimpo || null,
+            comentarioLimpo || null,
+            req.usuario.matricula
+        ]);
+
+        return res.json({ mensagem: 'Treino atualizado com sucesso!' });
+
+    } catch (erro) {
+        console.error('Erro ao editar ocorrência do horário:', erro);
+
+        return res.status(500).json({ mensagem: 'Não foi possível editar o treino.' });
+    }
+});
+
 // ADICIONAR HORÁRIO FIXO
 router.post('/horarios', verificarProfessor, async (req, res) => {
     let conexaoReservada;
