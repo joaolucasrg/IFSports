@@ -83,7 +83,6 @@ const paginas = [
     'tliniprofessor',
     'frequencia',
     'atletas',
-    'alunos-professor',
     'contato-professor',
     'fale-com-professor',
     'recuperarsenha',
