@@ -760,7 +760,6 @@ router.patch('/dados', verificarAluno, async (req, res) => {
         const { campo, valor } = req.body;
 
         const camposPermitidos = {
-            cpf: 'cpf',
             nascimento: 'data_de_nascimento',
             email: 'email'
         };
@@ -768,13 +767,6 @@ router.patch('/dados', verificarAluno, async (req, res) => {
         if (!camposPermitidos[campo] || !valor) {
             return res.status(400).json({
                 mensagem: 'Campo ou valor inválido.'
-            });
-        }
-
-        if (campo === 'cpf' &&
-            !/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(valor)) {
-            return res.status(400).json({
-                mensagem: 'CPF inválido.'
             });
         }
 
@@ -818,7 +810,7 @@ router.patch('/dados', verificarAluno, async (req, res) => {
 
         if (erro.code === 'ER_DUP_ENTRY') {
             return res.status(409).json({
-                mensagem: 'Este CPF ou e-mail já está cadastrado.'
+                mensagem: 'Este e-mail já está cadastrado.'
             });
         }
 
