@@ -3343,3 +3343,18 @@ select.campo-input {
 #erroDocumentoAluno {
     margin-top: 10px;
 }
+
+/* icones do tamanho dos falecidos emojis */
+
+.icone {
+    width: 1em;
+    height: 1em;
+    flex: 0 0 auto;          /* não deixa o flex esticar ou encolher */
+    display: inline-block;
+    vertical-align: -0.125em; /* alinha com a linha de texto, como o emoji */
+    fill: none;
+    stroke: currentColor;     /* herda a cor do botão/texto */
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
