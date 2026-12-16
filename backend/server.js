@@ -11,6 +11,7 @@ const treinosRoutes = require('./routes/treinos');
 const alunoRoutes = require('./routes/aluno');
 const competicoesRoutes = require('./routes/competicoes');
 const professorRoutes = require('./routes/professor');
+const visitanteRoutes = require('./routes/visitante');
 
 // Sem segredo do JWT o login não é seguro: não deixa o servidor iniciar
 if (!process.env.JWT_SECRET) {
@@ -47,6 +48,7 @@ app.use('/api/treinos', treinosRoutes);
 app.use('/api/aluno', alunoRoutes);
 app.use('/api/competicoes', competicoesRoutes);
 app.use('/api/professor', professorRoutes);
+app.use('/api/visitante', visitanteRoutes);
 
 // Verificação de saúde (usada pela hospedagem e para testes)
 app.get('/api/saude', async (req, res) => {
@@ -77,6 +79,7 @@ const paginas = [
     'index',
     'criarconta',
     'aluno',
+    'visitante',
     'dadosaluno',
     'meusesportes',
     'professor',
