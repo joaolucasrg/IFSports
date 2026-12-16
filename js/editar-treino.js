@@ -413,7 +413,7 @@ async function excluirHorario(chave, id) {
 
         treinoEmEdicao = { chave, id };
 
-        icone.textContent = m.icone;
+        icone.innerHTML = m.icone;
         titulo.textContent = novo ? "Adicionar horário" : "Editar treino";
         contexto.textContent = m.nome;
 

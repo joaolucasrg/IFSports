@@ -56,26 +56,10 @@ const DIAS_SEMANA = {
     7: { abrev: "Dom", nome: "Domingo" }
 };
 
-// Mesmos emojis de aluno.html / modal.js.
-// A chave é o slug sem hífens, então "tenis-de-mesa" e "tenismesa" funcionam.
-const ICONES_ESPORTE = {
-    futsal:      "⚽",
-    futebol:     "⚽",
-    handebol:    "🤾",
-    basquete:    "🏀",
-    volei:       "🏐",
-    natacao:     "🏊‍♂️",
-    atletismo:   "🏃‍♂️",
-    tenisdemesa: "🏓",
-    tenismesa:   "🏓"
-};
-
-const ICONE_PADRAO = "🏅";
+// Ícones SVG vêm de js/icones.js (ICONES e svgDoEsporte).
 
 function iconeDoEsporte(slug) {
-    const chave = String(slug || "").toLowerCase().replace(/[^a-z]/g, "");
-
-    return ICONES_ESPORTE[chave] || ICONE_PADRAO;
+    return svgDoEsporte(slug);
 }
 
 
@@ -322,7 +306,8 @@ function criarCardDoEsporte(esporte) {
     const card = criar("article", "esporte-card");
     const topo = criar("div", "esporte-topo");
 
-    const icone = criar("div", "esporte-icone", iconeDoEsporte(esporte.slug));
+    const icone = criar("div", "esporte-icone");
+    icone.innerHTML = iconeDoEsporte(esporte.slug);
     icone.setAttribute("aria-hidden", "true");
 
     topo.append(icone, criar("h2", "esporte-nome", esporte.nome));
@@ -345,7 +330,8 @@ function mostrarEsportes(esportes) {
 function criarEstadoCheio(icone, titulo, texto, acao) {
 
     const estado = criar("div", "esportes-vazio");
-    const caixaIcone = criar("div", "esportes-vazio-icone", icone);
+    const caixaIcone = criar("div", "esportes-vazio-icone");
+    caixaIcone.innerHTML = icone;   // SVG ou emoji fixos do código
 
     caixaIcone.setAttribute("aria-hidden", "true");
 
@@ -363,7 +349,7 @@ function mostrarVazio() {
     botao.addEventListener("click", abrirEditorEsportes);
 
     mostrar(criarEstadoCheio(
-        "🏅",
+        ICONES.medalha,
         "Nenhum esporte por aqui ainda",
         "Escolha as modalidades que você pratica e os dias de treino de cada uma aparecem aqui.",
         botao
@@ -377,7 +363,7 @@ function mostrarErro() {
     botao.addEventListener("click", carregarEsportes);
 
     mostrar(criarEstadoCheio(
-        "⚠️",
+        ICONES.alerta,
         "Não foi possível carregar seus esportes",
         "Verifique sua conexão e tente de novo.",
         botao
@@ -536,7 +522,8 @@ function criarOpcao(modalidade, marcada) {
 
     const caixa = criar("span", "esporte-opcao-caixa");
 
-    const icone = criar("span", "esporte-opcao-icone", iconeDoEsporte(modalidade.slug));
+    const icone = criar("span", "esporte-opcao-icone");
+    icone.innerHTML = iconeDoEsporte(modalidade.slug);
     icone.setAttribute("aria-hidden", "true");
 
     const nome = criar("span", "esporte-opcao-nome", modalidade.nome);

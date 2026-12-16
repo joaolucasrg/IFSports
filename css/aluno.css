@@ -3358,3 +3358,26 @@ select.campo-input {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+
+/* Cor dos ícones SVG nos lugares onde antes havia emoji (o tamanho vem do font-size) */
+.modal-icone,
+.bola,
+.perfil-menu a,
+.perfil-menu button { color: white; }
+
+.sport-icon,
+.treino-linha-icone { color: #1d8b4c; }
+
+.esporte-icone,
+.esportes-vazio-icone,
+.esporte-opcao-icone,
+.modalidade-card-icone { color: #146b39; }
+
+/* Pino de local: preenchido, em vermelho escuro */
+.icone.icone-local {
+    fill: #8B0000;
+    stroke: none;
+}
+
+/* Lixeiras dos horários/treinos */
+.btn-excluir-horario { color: #c0392b; }

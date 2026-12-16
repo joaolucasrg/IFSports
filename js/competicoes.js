@@ -42,7 +42,7 @@
             const fallback = document.createElement("span");
 
             fallback.className = "comp-logo-fallback";
-            fallback.textContent = "🏆";
+            fallback.innerHTML = ICONES.trofeu;
 
             img.replaceWith(fallback);
 

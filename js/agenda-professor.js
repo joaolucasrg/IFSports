@@ -86,7 +86,7 @@ function acoesDoTreino(chave, t) {
         <button type="button" class="btn-editar" data-acao="editar" data-chave="${chave}"
             title="Editar treino" aria-label="Editar treino de ${TreinosCards.escapar(rotulo)}">${ICONE_LAPIS_TREINO}</button>
         <button type="button" class="btn-excluir-horario" data-acao="cancelar" data-chave="${chave}"
-            title="Cancelar treino" aria-label="Cancelar treino de ${TreinosCards.escapar(rotulo)}">🗑️</button>
+            title="Cancelar treino" aria-label="Cancelar treino de ${TreinosCards.escapar(rotulo)}">${ICONES.lixeira}</button>
     </div>`;
 }
 

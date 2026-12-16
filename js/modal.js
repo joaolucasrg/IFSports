@@ -5,42 +5,42 @@
 const modalidades = {
     futebol: {
         nome: "Futebol Society",
-        icone: "⚽",
+        icone: ICONES.campo,
         horarios: []
     },
     natacao: {
         nome: "Natação",
-        icone: "🏊‍♂️",
+        icone: ICONES.natacao,
         horarios: []
     },
     atletismo: {
         nome: "Atletismo",
-        icone: "🏃‍♂️",
+        icone: ICONES.atletismo,
         horarios: []
     },
     basquete: {
         nome: "Basquete",
-        icone: "🏀",
+        icone: ICONES.basquete,
         horarios: []
     },
     futsal: {
         nome: "Futsal",
-        icone: "⚽",
+        icone: ICONES.bola,
         horarios: []
     },
     handebol: {
         nome: "Handebol",
-        icone: "🤾",
+        icone: ICONES.handebol,
         horarios: []
     },
     volei: {
         nome: "Vôlei",
-        icone: "🏐",
+        icone: ICONES.volei,
         horarios: []
     },
     tenismesa: {
         nome: "Tênis de mesa",
-        icone: "🏓",
+        icone: ICONES.tenismesa,
         horarios: []
     }
 };
@@ -189,7 +189,7 @@ if (document.readyState === "complete") {
                 return '<li>' +
                     '<div class="horario-info">' +
                     `<strong>${h.dia}</strong>` +
-                    (localAluno ? `<small class="horario-local">📍 ${localAluno}</small>` : "") +
+                    (localAluno ? `<small class="horario-local">${ICONES.local} ${localAluno}</small>` : "") +
                     '</div>' +
                     `<span>${hora}</span></li>`;
             }
@@ -203,7 +203,7 @@ if (document.readyState === "complete") {
             return '<li class="horario-editavel">' +
                 '<div class="horario-info">' +
                 `<strong>${h.dia}</strong>` +
-                (local ? `<small class="horario-local">📍 ${local}</small>` : "") +
+                (local ? `<small class="horario-local">${ICONES.local} ${local}</small>` : "") +
                 '</div>' +
                 `<span class="horario-hora">${hora}</span>` +
                 `<button type="button" class="btn-editar" data-treino="${h.id}" ` +
@@ -212,7 +212,7 @@ if (document.readyState === "complete") {
 
 `<button type="button" class="btn-excluir-horario" ` +
 `aria-label="Excluir horário de ${m.nome}" ` +
-`onclick="excluirHorario('${chave}', ${h.id})">🗑️</button>` +
+`onclick="excluirHorario('${chave}', ${h.id})">${ICONES.lixeiraX}</button>` +
 
 '</li>';
         }
@@ -222,7 +222,7 @@ if (document.readyState === "complete") {
 
             const m = modalidades[chave];
 
-            document.getElementById("modalIcone").textContent = m.icone;
+            document.getElementById("modalIcone").innerHTML = m.icone;
             document.getElementById("modalTitulo").textContent = "Treinos de " + m.nome;
 
             const conteudo = document.getElementById("modalConteudo");
@@ -250,7 +250,7 @@ if (document.readyState === "complete") {
                     '</ul></section>'
                 ).join("") +
                 (m.local && !editavel
-                    ? `<div class="modal-local"><div class="modal-local-icone">📍</div><p>Local: <strong>${m.local}</strong></p></div>`
+                    ? `<div class="modal-local"><div class="modal-local-icone">${ICONES.local}</div><p>Local: <strong>${m.local}</strong></p></div>`
                     : "") + adicionar;
             }
 

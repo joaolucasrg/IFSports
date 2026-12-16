@@ -178,19 +178,7 @@ function prepararStatus() {
 }
 
 function iconeModalidade(slug) {
-    const icones = {
-        futsal: "⚽",
-        futebol: "⚽",
-        handebol: "🤾",
-        basquete: "🏀",
-        volei: "🏐",
-        natacao: "🏊",
-        atletismo: "🏃",
-        "tenis-de-mesa": "🏓",
-        tenismesa: "🏓"
-    };
-
-    return icones[slug] || "🏅";
+    return svgDoEsporte(slug);   // SVGs em js/icones.js
 }
 
 
@@ -233,11 +221,9 @@ async function carregarModalidadesFrequencia() {
 
             card.type = "button";
 
-            const icone = elemento(
-                "span",
-                "modalidade-card-icone",
-                iconeModalidade(modalidade.slug)
-            );
+            const icone = elemento("span", "modalidade-card-icone");
+
+            icone.innerHTML = iconeModalidade(modalidade.slug);
 
             const texto = elemento("span", "modalidade-card-texto");
 
@@ -389,7 +375,7 @@ async function abrirFrequenciaModalidade(modalidade) {
     visaoFrequencia.hidden = false;
 
     tituloFrequencia.textContent = modalidade.nome;
-    iconeFrequencia.textContent = iconeModalidade(modalidade.slug);
+    iconeFrequencia.innerHTML = iconeModalidade(modalidade.slug);
     resumoFrequencia.textContent = "Carregando frequência...";
 
     prepararStatus();

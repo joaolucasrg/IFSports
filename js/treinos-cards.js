@@ -63,10 +63,10 @@
         // Cancelado: só a data e o aviso. Horário, local e comentário somem.
         const corpo = cancelado
             ? `<p class="mensagem-cancelado">Treino cancelado pelo professor</p>`
-            : `${linha("🕒", treino.horario)}
-               ${linha("📍", treino.local)}
-               ${linha("👥", treino.grupo)}
-               ${linha("🏆", treino.professor)}
+            : `${linha(ICONES.relogio, treino.horario)}
+               ${linha(ICONES.local, treino.local)}
+               ${linha(ICONES.grupo, treino.grupo)}
+               ${linha(ICONES.trofeu, treino.professor)}
                ${treino.comentario
                     ? `<p class="comentario-treino"><span class="comentario-rotulo">Comentário do professor</span>${escapar(treino.comentario)}</p>`
                     : ""}`;

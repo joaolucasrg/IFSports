@@ -1458,3 +1458,20 @@ body{
 
 
 }
+
+/* Ícones SVG (substituem os emojis; o tamanho segue o font-size do container) */
+.icone {
+    width: 1em;
+    height: 1em;
+    flex: 0 0 auto;
+    display: inline-block;
+    vertical-align: -0.125em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.login-sports div,
+.logo-icon { color: white; }

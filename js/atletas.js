@@ -23,26 +23,11 @@ verificarAcesso("professor").then(usuario => {
 
 const API_MODALIDADES = "/api/professor/modalidades";
 
-// Mesmos emojis do resto do site. A chave é o slug sem hífens.
-const ICONES_ESPORTE = {
-    futsal:      "⚽",
-    futebol:     "⚽",
-    handebol:    "🤾",
-    basquete:    "🏀",
-    volei:       "🏐",
-    natacao:     "🏊‍♂️",
-    atletismo:   "🏃‍♂️",
-    tenisdemesa: "🏓",
-    tenismesa:   "🏓"
-};
-
-const ICONE_PADRAO = "🏅";
+// Ícones SVG vêm de js/icones.js (ICONES e svgDoEsporte).
 
 function iconeDoEsporte(slug) {
 
-    const chave = String(slug || "").toLowerCase().replace(/[^a-z]/g, "");
-
-    return ICONES_ESPORTE[chave] || ICONE_PADRAO;
+    return svgDoEsporte(slug);
 }
 
 
@@ -136,7 +121,8 @@ async function chamarApi(url) {
 function criarAviso(icone, titulo, texto, botao) {
 
     const caixa = criar("div", "esportes-vazio");
-    const caixaIcone = criar("div", "esportes-vazio-icone", icone);
+    const caixaIcone = criar("div", "esportes-vazio-icone");
+    caixaIcone.innerHTML = icone;   // SVG ou emoji fixos do código
 
     caixaIcone.setAttribute("aria-hidden", "true");
 
@@ -181,7 +167,8 @@ function criarCardDaModalidade(modalidade) {
     card.type = "button";
     card.dataset.id = String(modalidade.id);
 
-    const icone = criar("span", "modalidade-card-icone", iconeDoEsporte(modalidade.slug));
+    const icone = criar("span", "modalidade-card-icone");
+    icone.innerHTML = iconeDoEsporte(modalidade.slug);
 
     icone.setAttribute("aria-hidden", "true");
 
@@ -250,7 +237,7 @@ async function carregarModalidades() {
 
         if (lista.length === 0) {
             gradeModalidades.replaceChildren(criarAviso(
-                "🏅",
+                ICONES.medalha,
                 "Nenhuma modalidade cadastrada",
                 "Quando houver modalidades no sistema, elas aparecem aqui."
             ));
@@ -265,7 +252,7 @@ async function carregarModalidades() {
         console.error("Erro ao carregar modalidades:", erro);
 
         gradeModalidades.replaceChildren(criarAviso(
-            "⚠️",
+            ICONES.alerta,
             "Não foi possível carregar as modalidades",
             "Verifique sua conexão e tente de novo.",
             criarBotaoTentarDeNovo(carregarModalidades)
@@ -450,7 +437,7 @@ function mostrarAtletasCarregando() {
 function definirCabecalhoDaModalidade(modalidade, total) {
 
     tituloAtletas.textContent = modalidade.nome;
-    iconeAtletas.textContent = iconeDoEsporte(modalidade.slug);
+    iconeAtletas.innerHTML = iconeDoEsporte(modalidade.slug);
 
     if (total === null) {
         resumoAtletas.textContent = "";
@@ -489,7 +476,7 @@ async function abrirAtletas(id) {
 
         if (dados.atletas.length === 0) {
             areaAtletas.replaceChildren(criarAviso(
-                dados.modalidade.slug ? iconeDoEsporte(dados.modalidade.slug) : "🏅",
+                dados.modalidade.slug ? iconeDoEsporte(dados.modalidade.slug) : ICONES.medalha,
                 "Nenhum atleta inscrito",
                 "Ninguém se inscreveu em " + dados.modalidade.nome + " ainda."
             ));
@@ -504,7 +491,7 @@ async function abrirAtletas(id) {
         console.error("Erro ao carregar atletas:", erro);
 
         areaAtletas.replaceChildren(criarAviso(
-            "⚠️",
+            ICONES.alerta,
             "Não foi possível carregar os atletas",
             erro.amigavel || "Verifique sua conexão e tente de novo.",
             criarBotaoTentarDeNovo(() => abrirAtletas(id))

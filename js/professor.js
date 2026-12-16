@@ -84,7 +84,7 @@ async function carregarTreinosProfessor() {
                         <h4>${treino.esporte}</h4>
 
                         <div class="info-treino">
-                            📅 ${data}
+                            ${ICONES.calendario} ${data}
                             <br>
                             <strong class="mensagem-cancelado">Treino cancelado pelo professor</strong>
                         </div>
@@ -98,11 +98,11 @@ async function carregarTreinosProfessor() {
                     <h4>${treino.esporte}</h4>
 
                     <div class="info-treino">
-                        📅 ${data}
+                        ${ICONES.calendario} ${data}
                         <br>
-                        🕒 ${treino.horario}
+                        ${ICONES.relogio} ${treino.horario}
                         <br>
-                        👥 ${treino.inscritos} Inscritos
+                        ${ICONES.grupo} ${treino.inscritos} Inscritos
                     </div>
 
                     <div class="acoes">

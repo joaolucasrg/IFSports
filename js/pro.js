@@ -50,7 +50,7 @@ ${treino.esporte}
 
 
 <p>
-🕒 ${treino.horario}
+${ICONES.relogio} ${treino.horario}
 </p>
 
 
@@ -60,7 +60,7 @@ ${treino.esporte}
 
 <div class="available">
 
-👥 ${presentes} Marcaram presença
+${ICONES.grupo} ${presentes} Marcaram presença
 
 </div>
 
@@ -121,11 +121,11 @@ ${treino.esporte}
 
 <div class="info-treino">
 
-📅 ${treino.data}
+${ICONES.calendario} ${treino.data}
 
 <br>
 
-🕒 ${treino.horario}
+${ICONES.relogio} ${treino.horario}
 
 
 </div>

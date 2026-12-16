@@ -69,9 +69,14 @@ function formatarCelular(digitos) {
    CARDS
    ========================= */
 
-function criarBotao(classe, texto, href, rotulo, novaAba) {
+function criarBotao(classe, texto, href, rotulo, novaAba, svg) {
 
-    const link = criar("a", "contato-botao " + classe, texto);
+    const link = criar("a", "contato-botao " + classe);
+
+    // svg: ícone fixo do código (js/icones.js); o texto entra como texto puro
+    if (svg) link.innerHTML = svg + " ";
+
+    link.append(texto);
 
     link.href = href;
     link.setAttribute("aria-label", rotulo);
@@ -99,10 +104,11 @@ function criarItemCelular(celular, titulo) {
 
     item.appendChild(criarBotao(
         "whatsapp",
-        "💬 Chamar no WhatsApp",
+        "Chamar no WhatsApp",
         "https://wa.me/55" + celular,
         "Chamar " + titulo + " no WhatsApp (abre em nova aba)",
-        true
+        true,
+        ICONES.conversa
     ));
 
     return item;
@@ -118,10 +124,11 @@ function criarItemEmail(email, titulo) {
     if (EMAIL.test(email)) {
         item.appendChild(criarBotao(
             "email",
-            "✉️ Enviar e-mail",
+            "Enviar e-mail",
             "mailto:" + email,
             "Enviar e-mail para " + titulo,
-            false
+            false,
+            ICONES.email
         ));
     }
 
@@ -170,7 +177,8 @@ function criarCardDoProfessor(professor) {
 function criarAviso(icone, titulo, texto, botao) {
 
     const caixa = criar("div", "esportes-vazio");
-    const caixaIcone = criar("div", "esportes-vazio-icone", icone);
+    const caixaIcone = criar("div", "esportes-vazio-icone");
+    caixaIcone.innerHTML = icone;   // emoji/SVG fixos do código
 
     caixaIcone.setAttribute("aria-hidden", "true");
 
@@ -206,7 +214,7 @@ function mostrarErro() {
     botao.addEventListener("click", carregarProfessores);
 
     lista.replaceChildren(criarAviso(
-        "⚠️",
+        ICONES.alerta,
         "Não foi possível carregar os professores",
         "Verifique sua conexão e tente de novo.",
         botao
@@ -241,7 +249,7 @@ async function carregarProfessores() {
 
         if (professores.length === 0) {
             lista.replaceChildren(criarAviso(
-                "🧑‍🏫",
+                ICONES.professor,
                 "Nenhum professor cadastrado",
                 "Quando houver professores no sistema, eles aparecem aqui."
             ));

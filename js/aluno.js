@@ -221,8 +221,8 @@ function carregarMeusTreinos() {
             <div class="treino-card ${cancelado ? "training-cancelado" : ""}">
                 <h4>${treino.esporte}</h4>
                 <div class="info-treino">
-                    📅 ${String(dia).padStart(2,"0")}/${String(mes).padStart(2,"0")} · ${["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"][dataLocal.getDay()]}
-                    ${cancelado ? `<p class="mensagem-cancelado">Treino cancelado pelo professor</p>` : `<br>🕒 ${treino.horario}`}
+                    ${ICONES.calendario} ${String(dia).padStart(2,"0")}/${String(mes).padStart(2,"0")} · ${["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"][dataLocal.getDay()]}
+                    ${cancelado ? `<p class="mensagem-cancelado">Treino cancelado pelo professor</p>` : `<br>${ICONES.relogio} ${treino.horario}`}
                 </div>
             </div>
         `;
