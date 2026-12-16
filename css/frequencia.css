@@ -204,6 +204,82 @@
     color: #657069;
 }
 
+/* Gráfico de faltas por treino */
+
+.frequencia-grafico {
+    margin-top: 28px;
+}
+
+.frequencia-grafico-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.frequencia-grafico-topo h2 {
+    font-size: 18px;
+    color: #17231b;
+}
+
+.frequencia-grafico-mes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #385442;
+}
+
+.frequencia-grafico-select {
+    padding: 8px 12px;
+    border: 1px solid #d5ded8;
+    border-radius: 8px;
+    background: white;
+    color: #17231b;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.frequencia-grafico-select:focus {
+    outline: 2px solid #1d8b4c;
+    outline-offset: 2px;
+}
+
+.frequencia-grafico-caixa {
+    padding: 18px;
+    background: white;
+    border: 1px solid #e3e9e5;
+    border-radius: 14px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.04);
+}
+
+.frequencia-grafico-area {
+    position: relative;
+    width: 100%;
+    height: 280px;
+}
+
+@media (max-width: 600px) {
+    .frequencia-grafico-area {
+        height: 240px;
+    }
+
+    .frequencia-grafico-caixa {
+        padding: 12px;
+    }
+
+    .frequencia-grafico-mes {
+        width: 100%;
+    }
+
+    .frequencia-grafico-select {
+        flex: 1;
+    }
+}
+
 @media (max-width: 600px) {
     .frequencia-legenda {
         font-size: 12px;

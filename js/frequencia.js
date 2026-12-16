@@ -23,6 +23,9 @@ let dadosAtuais = null;
 let colunasAtuais = [];
 let statusFrequencia = null;
 
+let graficoFaltas = null;   // instância do Chart.js
+let mesGrafico = null;      // mês exibido no gráfico (AAAA-MM)
+
 
 /* ==========================================
    FUNÇÕES AUXILIARES
@@ -358,17 +361,18 @@ function gerarColunas(dados) {
         }
     });
 
-    // Mais recentes primeiro: a nova coluna fica perto do nome.
+    // Mais antigos primeiro: os treinos aparecem da esquerda para a direita
+    // em ordem cronológica (o mais recente fica na ponta direita).
     return Array.from(mapa.values()).sort((a, b) => {
         if (a.data !== b.data) {
-            return b.data.localeCompare(a.data);
+            return a.data.localeCompare(b.data);
         }
 
         if (a.horario !== b.horario) {
-            return b.horario.localeCompare(a.horario);
+            return a.horario.localeCompare(b.horario);
         }
 
-        return b.chave.localeCompare(a.chave);
+        return a.chave.localeCompare(b.chave);
     });
 }
 
@@ -379,6 +383,7 @@ function gerarColunas(dados) {
 
 async function abrirFrequenciaModalidade(modalidade) {
     modalidadeAtual = modalidade;
+    mesGrafico = null;
 
     visaoModalidades.hidden = true;
     visaoFrequencia.hidden = false;
@@ -588,6 +593,7 @@ function montarPlanilha(dados) {
                 }
 
                 calcularTotalFaltas(linha);
+                atualizarGraficoFaltas();
                 mostrarStatus("Existem alterações que ainda não foram salvas.");
             });
 
@@ -619,6 +625,192 @@ function montarPlanilha(dados) {
     caixa.appendChild(tabela);
 
     areaFrequencia.replaceChildren(caixa);
+
+    montarGraficoFaltas();
+}
+
+
+/* ==========================================
+   GRÁFICO DE FALTAS POR TREINO (MÊS)
+   ========================================== */
+
+function chaveMes(data) {
+    return String(data).slice(0, 7);
+}
+
+function nomeMes(chave) {
+    const [ano, mes] = chave.split("-").map(Number);
+
+    const texto = new Date(ano, mes - 1, 1).toLocaleDateString(
+        "pt-BR",
+        { month: "long", year: "numeric" }
+    );
+
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+// Total de faltas de cada coluna (treino), lido da planilha na tela
+function faltasPorColuna() {
+    const totais = colunasAtuais.map(() => 0);
+
+    areaFrequencia.querySelectorAll("tbody tr").forEach(linha => {
+        linha.querySelectorAll(".frequencia-select").forEach((select, i) => {
+            if (select.value === "1" && i < totais.length) {
+                totais[i]++;
+            }
+        });
+    });
+
+    return totais;
+}
+
+function montarGraficoFaltas() {
+    const meses = Array.from(
+        new Set(colunasAtuais.map(sessao => chaveMes(sessao.data)))
+    ).sort();
+
+    if (meses.length === 0) return;
+
+    // Mês vigente; se não houver treino nele, o mais recente
+    if (!meses.includes(mesGrafico)) {
+        const atual = chaveMes(dataISO(new Date()));
+
+        mesGrafico = meses.includes(atual)
+            ? atual
+            : meses[meses.length - 1];
+    }
+
+    const secao = elemento("section", "frequencia-grafico");
+
+    const topo = elemento("div", "frequencia-grafico-topo");
+
+    const titulo = elemento("h2", "", "Faltas por treino no mês");
+
+    const rotuloMes = elemento("label", "frequencia-grafico-mes", "Mês:");
+    rotuloMes.htmlFor = "mesGraficoFaltas";
+
+    const seletor = elemento("select", "frequencia-grafico-select");
+    seletor.id = "mesGraficoFaltas";
+
+    meses.forEach(chave => {
+        const opcao = elemento("option", "", nomeMes(chave));
+        opcao.value = chave;
+        seletor.appendChild(opcao);
+    });
+
+    seletor.value = mesGrafico;
+
+    seletor.addEventListener("change", () => {
+        mesGrafico = seletor.value;
+        atualizarGraficoFaltas();
+    });
+
+    rotuloMes.appendChild(seletor);
+    topo.append(titulo, rotuloMes);
+
+    const caixa = elemento("div", "frequencia-grafico-caixa");
+    const area = elemento("div", "frequencia-grafico-area");
+    const canvas = elemento("canvas");
+
+    canvas.id = "graficoFaltas";
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute(
+        "aria-label",
+        "Gráfico com a quantidade de faltas por treino no mês selecionado"
+    );
+
+    area.appendChild(canvas);
+    caixa.appendChild(area);
+    secao.append(topo, caixa);
+
+    areaFrequencia.appendChild(secao);
+
+    if (typeof Chart === "undefined") {
+        caixa.replaceChildren(
+            elemento(
+                "div",
+                "frequencia-vazio",
+                "Não foi possível carregar o gráfico."
+            )
+        );
+
+        return;
+    }
+
+    if (graficoFaltas) {
+        graficoFaltas.destroy();
+        graficoFaltas = null;
+    }
+
+    graficoFaltas = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Faltas",
+                data: [],
+                backgroundColor: "#dc3545",
+                borderRadius: 6,
+                maxBarThickness: 46
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: item => {
+                            const n = item.parsed.y;
+                            return `${n} ${n === 1 ? "falta" : "faltas"}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { color: "#657069", font: { size: 11 } }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0, color: "#657069" },
+                    title: {
+                        display: true,
+                        text: "Faltas",
+                        color: "#657069"
+                    }
+                }
+            }
+        }
+    });
+
+    atualizarGraficoFaltas();
+}
+
+// Redesenha o gráfico com o mês escolhido e as faltas atuais da planilha
+function atualizarGraficoFaltas() {
+    if (!graficoFaltas) return;
+
+    const totais = faltasPorColuna();
+
+    const rotulos = [];
+    const valores = [];
+
+    colunasAtuais.forEach((sessao, i) => {
+        if (chaveMes(sessao.data) !== mesGrafico) return;
+
+        const [, mes, dia] = sessao.data.split("-");
+
+        rotulos.push(`${dia}/${mes} ${sessao.horario.slice(0, 5)}`);
+        valores.push(totais[i]);
+    });
+
+    graficoFaltas.data.labels = rotulos;
+    graficoFaltas.data.datasets[0].data = valores;
+    graficoFaltas.options.scales.y.suggestedMax = Math.max(1, ...valores);
+    graficoFaltas.update();
 }
 
 
@@ -769,6 +961,11 @@ botaoVoltar.addEventListener("click", () => {
     modalidadeAtual = null;
     dadosAtuais = null;
     colunasAtuais = [];
+
+    if (graficoFaltas) {
+        graficoFaltas.destroy();
+        graficoFaltas = null;
+    }
 
     visaoFrequencia.hidden = true;
     visaoModalidades.hidden = false;
