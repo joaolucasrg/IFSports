@@ -299,6 +299,27 @@ body{
 }
 
 
+/* Link "Entrar como visitante" (mesma cor do link "crie sua conta") */
+
+.login-visitante{
+
+    margin-top:18px;
+
+    text-align:center;
+
+}
+
+.login-visitante a{
+    color:#1d8b4c;
+    font-weight:bold;
+    text-decoration:none;
+}
+
+.login-visitante a:hover{
+    text-decoration:underline;
+}
+
+
 
 /* TIPOS DE USUÁRIO */
 

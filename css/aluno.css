@@ -50,6 +50,34 @@ body {
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.25);
 }
 
+/* BOTÃO "FAZER LOGIN" (página do visitante, no lugar do menu do perfil) */
+.btn-fazer-login {
+    display: inline-block;
+
+    padding: 11px 22px;
+
+    border-radius: 9px;
+
+    background: #1d8b4c;
+    color: white;
+
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition: 0.2s;
+}
+
+.btn-fazer-login:hover {
+    background: #146b39;
+}
+
+.btn-fazer-login:focus-visible {
+    outline: 2px solid #1d8b4c;
+    outline-offset: 2px;
+}
+
 /* PAINEL DO PERFIL */
 .perfil-menu {
     position: absolute;
@@ -1925,6 +1953,45 @@ body.modal-aberto {
     flex-shrink: 0;
 }
 
+/* Lixeira da linha: mesmo círculo fixo do lápis, sem esticar com flex/grid */
+.modal-horarios li .btn-excluir-horario {
+    position: static;
+    flex: 0 0 36px;
+
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    aspect-ratio: 1 / 1;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    justify-self: center;
+
+    padding: 0;
+
+    border: 1px solid transparent;
+    border-radius: 50%;
+
+    background: #fff3f2;
+
+    font-size: 16px;
+    line-height: 1;
+
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.modal-horarios li .btn-excluir-horario:hover {
+    background: #ffe7e5;
+    border-color: #f1c4bf;
+}
+
+.modal-horarios li .btn-excluir-horario:focus-visible {
+    outline: 2px solid #c0392b;
+    outline-offset: 2px;
+}
+
 /* Realce rápido da linha que acabou de ser editada */
 .modal-horarios li.horario-atualizado {
     animation: horarioDestaque 1.6s ease-out;
@@ -1956,11 +2023,13 @@ select.campo-input {
     /* No celular o horário desce para a segunda linha */
     .modal-horarios li.horario-editavel {
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: 1fr 36px 36px;
         grid-template-areas:
-            "info acao"
-            "hora hora";
+            "info acao excluir"
+            "hora hora hora";
+        column-gap: 8px;
         row-gap: 10px;
+        align-items: center;
     }
 
     .horario-editavel .horario-info {
@@ -1969,6 +2038,20 @@ select.campo-input {
 
     .horario-editavel .btn-editar {
         grid-area: acao;
+        align-self: center;
+        justify-self: center;
+        width: 36px;
+        height: 36px;
+        aspect-ratio: 1 / 1;
+    }
+
+    .horario-editavel .btn-excluir-horario {
+        grid-area: excluir;
+        align-self: center;
+        justify-self: center;
+        width: 36px;
+        height: 36px;
+        aspect-ratio: 1 / 1;
     }
 
     .horario-editavel .horario-hora {

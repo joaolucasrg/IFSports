@@ -56,7 +56,9 @@ async function carregarHorariosDoBanco() {
 
     const endpoint = ehProfessor
         ? "/api/treinos/horarios"
-        : "/api/aluno/horarios";
+        : window.MODO_VISITANTE === true
+            ? "/api/visitante/horarios"
+            : "/api/aluno/horarios";
 
     try {
         const resposta = await fetch(endpoint, {
