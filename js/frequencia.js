@@ -803,7 +803,7 @@ function atualizarGraficoFaltas() {
 
         const [, mes, dia] = sessao.data.split("-");
 
-        rotulos.push(`${dia}/${mes} ${sessao.horario.slice(0, 5)}`);
+        rotulos.push(`${dia}/${mes}`);
         valores.push(totais[i]);
     });
 
