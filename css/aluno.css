@@ -3385,3 +3385,15 @@ select.campo-input {
 .copyright {
     text-decoration: none;
 }
+
+/* Botão menor dentro da tabela de atletas */
+.atleta-documento .btn-primary {
+    padding: 6px 10px;
+    font-size: 10px;
+    border-radius: 8px;
+    white-space: nowrap; /* mantém o texto em uma linha */
+}
+
+.atleta-documento .btn-primary:hover {
+    transform: none; /* tira o "pulinho" ao passar o mouse */
+}
