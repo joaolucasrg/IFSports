@@ -3388,8 +3388,8 @@ select.campo-input {
 
 /* Botão menor dentro da tabela de atletas */
 .atleta-documento .btn-primary {
-    padding: 6px 10px;
-    font-size: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
     border-radius: 8px;
     white-space: nowrap; /* mantém o texto em uma linha */
 }
