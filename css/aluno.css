@@ -3381,3 +3381,7 @@ select.campo-input {
 
 /* Lixeiras dos horários/treinos */
 .btn-excluir-horario { color: #c0392b; }
+
+.copyright {
+    text-decoration: none;
+}
