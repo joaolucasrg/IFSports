@@ -3318,12 +3318,12 @@ select.campo-input {
 
 .btn-documento {
     display: inline-block;
-    padding: 10px 14px;
+    padding: 6px 10px;
     border: none;
     border-radius: 8px;
     background: #1d8b4c;
     color: white;
-    font-size: 13px;
+    font-size: 10px;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
